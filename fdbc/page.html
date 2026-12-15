@@ -233,7 +233,7 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
     var turn = ++asked;
     return ask('/data').then(function (fresh) {
       if (turn !== asked) return;
-      if (fresh.problem) { notice(fresh.problem); return; }
+      if (fresh.problem) { if (!data) $('headline').textContent = 'Nothing to show yet'; notice(fresh.problem); return; }
       var same = data && JSON.stringify([data.rows, data.totals, data.next]) === JSON.stringify([fresh.rows, fresh.totals, fresh.next]);
       data = fresh; rows = fresh.rows;
       if (!stopped) notice('');
@@ -267,7 +267,7 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
     }
     stopped = true; asking = null;
     if (data) draw(); else $('headline').textContent = 'Nothing to show';
-    notice('fdb-console has stopped. Open it again to carry on.' + (Object.keys(drafts).length ? ' What you typed here is not saved: copy it first.' : ''));
+    notice('fdb-console has stopped. Open it again from its icon.' + (Object.keys(drafts).length ? ' What you typed here is not saved: copy it first.' : ''));
   }
 
   function notice(text) {

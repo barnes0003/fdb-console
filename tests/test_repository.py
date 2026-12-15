@@ -41,7 +41,7 @@ class RepositoryTests(unittest.TestCase):
             name = file.relative_to(ROOT).as_posix()
             if file.name.lower() in PRIVATE_FILES:
                 found.append(name + ': a private file')
-            if file.suffix.lower() != '.png':
+            if file.suffix.lower() not in ('.png', '.ico'):
                 found += [name + ': ' + leak for leak in leaks(file.read_text(encoding='utf-8', errors='replace'))]
         self.assertEqual(found, [])
 

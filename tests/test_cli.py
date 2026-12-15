@@ -1,18 +1,30 @@
 import contextlib
+import http.client
 import io
 import json
 import os
-import re
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+from urllib.parse import parse_qs, urlsplit
 
 import fdb_console
+from fdbc import server, store
+from fdbc.source import Problem
 
 from . import support
 
-REF = 'req-00000003'
+
+def read_data(url):
+    """What the page at this address would get."""
+    parts = urlsplit(url)
+    link = http.client.HTTPConnection('127.0.0.1', parts.port, timeout=10)
+    try:
+        link.request('GET', '/data', headers={'X-Key': parse_qs(parts.query)['key'][0]})
+        return json.loads(link.getresponse().read().decode('utf-8'))
+    finally:
+        link.close()
 
 
 class CliTests(unittest.TestCase):
@@ -26,19 +38,28 @@ class CliTests(unittest.TestCase):
         self.state.write_bytes(support.FIXTURE.read_bytes())
         self.launcher = top / 'fuck_data_brokers.py'
         self.launcher.write_text('', encoding='utf-8')
-        self.page = self.own / 'dashboard.html'
-        # Nothing here may reach the real files, the real browser or a real question.
+        # Nothing here may reach the real files, the real browser, the real desktop or a real question.
         for patch in (mock.patch.dict(os.environ, {'FDB_HOME': str(self.home)}), mock.patch('fdbc.store.own_home', return_value=self.own)):
             patch.start()
             self.addCleanup(patch.stop)
-        self.open = self.patch('webbrowser.open', return_value=True)
+        self.open = self.patch('webbrowser.open', side_effect=self.visit)
         self.input = self.patch('builtins.input', return_value=str(self.launcher))
         self.terminal = self.patch('fdb_console.has_terminal', return_value=True)
+        self.make = self.patch('fdbc.shortcut.make', return_value='the desktop')
+        self.started, start = [], server.start
+        self.patch('fdbc.server.start', side_effect=lambda *args, **options: self.started.append(start(*args, **options)) or self.started[-1])
+        self.seen = []
 
     def patch(self, name, **options):
         patch = mock.patch(name, **options)
         self.addCleanup(patch.stop)
         return patch.start()
+
+    def visit(self, url):
+        """Stands in for the browser: looks at the page's data once, then closes the dashboard."""
+        self.seen.append(read_data(url))
+        self.started[-1].stop()
+        return True
 
     def run_it(self, *args):
         """Run one command. Returns (exit code, what it printed)."""
@@ -47,25 +68,44 @@ class CliTests(unittest.TestCase):
             code = fdb_console.main(list(args))
         return code, out.getvalue()
 
-    def rows(self):
-        found = re.search(r'id="data">(.*?)</script>', self.page.read_text(encoding='utf-8'), re.S)
-        return {row['ref']: row for row in json.loads(found.group(1))['rows']}
-
-    def notes(self):
-        return [note['text'] for note in self.rows()[REF]['notes']]
-
-    def test_build_writes_the_page_and_opens_it(self):
+    def test_opens_the_dashboard_until_it_stops(self):
         code, said = self.run_it()
-        self.assertEqual(code, 0)
-        self.assertEqual(len(self.rows()), 22)
-        self.open.assert_called_once_with(self.page.as_uri())
-        self.assertIn(str(self.page), said)
+        self.assertEqual((code, len(self.seen[0]['rows'])), (0, 22))
+        self.open.assert_called_once_with(self.started[0].url)
+        self.assertIn('open in your browser', said)
 
-    def test_no_open(self):
-        for args in (['--no-open'], ['--no-open', 'note', REF, 'x'], ['note', REF, 'y', '--no-open']):
-            with self.subTest(args=args):
-                self.assertEqual(self.run_it(*args)[0], 0)
-        self.open.assert_not_called()
+    def test_notes_are_shown(self):
+        store.write_file(self.own / 'notes.json', json.dumps({'req-00000003': [{'at': '2026-12-14 23:02', 'text': 'hello'}]}))
+        self.run_it()
+        self.assertEqual([row['notes'][0]['text'] for row in self.seen[0]['rows'] if row['notes']], ['hello'])
+
+    def test_a_second_start_opens_the_first(self):
+        store.save_launcher(self.own, str(self.launcher))
+        first = server.start(None, lambda: {'first': True}, lambda: '', self.own)
+        self.addCleanup(first.stop)
+        self.assertEqual(self.run_it()[0], 0)
+        self.assertEqual(self.seen, [{'first': True}])
+        self.assertEqual(len(self.started), 1)
+
+    def test_ctrl_c_stops_it(self):
+        self.open.side_effect = KeyboardInterrupt
+        self.assertEqual(self.run_it()[0], 0)
+        self.assertTrue(self.started[0].wait(0))
+
+    def test_no_browser(self):
+        def none(url):
+            self.started[-1].stop()
+            return False
+        self.open.side_effect = none
+        said = self.run_it()[1]
+        self.assertIn(self.started[0].url, said)
+
+    def test_the_old_saved_page_is_removed(self):
+        self.own.mkdir()
+        old = self.own / 'dashboard.html'
+        old.write_text('real data', encoding='utf-8')
+        self.run_it()
+        self.assertFalse(old.exists())
 
     def test_asks_for_the_tool_once(self):
         self.run_it()
@@ -83,47 +123,45 @@ class CliTests(unittest.TestCase):
             with self.subTest(stop=stop.__name__):
                 self.input.side_effect = stop
                 self.assertEqual(self.run_it()[0], 1)
-        self.assertFalse(self.page.exists())
+        self.assertEqual(self.started, [])
 
-    def test_schedule_without_a_saved_tool_stops(self):
+    def test_from_the_icon_the_page_says_the_tool_is_missing_and_finds_it_later(self):
         self.terminal.return_value = False
-        code, said = self.run_it('--no-open')
-        self.assertEqual(code, 1)
-        self.assertIn('Run it once', said)
+
+        def visit(url):
+            self.seen.append(read_data(url))
+            store.save_launcher(self.own, str(self.launcher))
+            return self.visit(url)
+        self.open.side_effect = visit
+        self.assertEqual(self.run_it()[0], 0)
         self.input.assert_not_called()
+        self.assertIn('where the f-ck_data_brokers tool is', self.seen[0]['problem'])
+        self.assertEqual(len(self.seen[1]['rows']), 22)
 
-    def test_schedule_with_a_saved_tool_works(self):
-        self.run_it()
-        self.terminal.return_value = False
-        self.assertEqual(self.run_it('--no-open')[0], 0)
-
-    def test_typed_note_is_kept_as_typed(self):
-        code, said = self.run_it('note', REF, 'it%27s 100% done')
-        self.assertEqual((code, self.notes()), (0, ['it%27s 100% done']))
-        self.assertIn('Note saved', said)
-
-    def test_typed_note_without_quotes(self):
-        self.run_it('note', REF, 'form', 'submitted', 'today')
-        self.assertEqual(self.notes(), ['form submitted today'])
-
-    def test_copied_note_is_decoded(self):
-        self.run_it('note', REF, '--enc', 'He said %22it%27s gone%22 %E2%80%93 100%25 %245 C:%5C%0Asecond')
-        self.assertEqual(self.notes(), ['He said "it\'s gone" \u2013 100% $5 C:\\\nsecond'])
-
-    def test_refused_notes(self):
-        for args, why in ((['note', 'req-nope', 'x'], 'No request'), (['note', REF], 'empty'), (['note', REF, 'x', '--enc', 'y'], 'one way')):
-            with self.subTest(args=args):
-                code, said = self.run_it(*args)
-                self.assertEqual(code, 1)
-                self.assertIn(why, said)
-        self.assertFalse((self.own / 'notes.json').exists())
-
-    def test_missing_state_says_run_setup(self):
+    def test_missing_state_is_said_on_the_page(self):
         self.state.unlink()
-        code, said = self.run_it()
-        self.assertEqual(code, 1)
-        self.assertIn('setup', said)
-        self.assertNotIn('Traceback', said)
+        self.run_it()
+        self.assertIn('setup', self.seen[0]['problem'])
+
+    def test_icon(self):
+        code, said = self.run_it('icon')
+        self.assertEqual(code, 0)
+        self.assertIn('the desktop', said)
+        self.assertEqual(self.make.call_args[0][0], Path(fdb_console.__file__).resolve())
+        self.assertEqual(self.input.call_count, 1)  # asked here, because the icon has nowhere to ask
+        self.assertEqual(self.started, [])
+
+    def test_icon_that_fails(self):
+        self.make.side_effect = Problem('No desktop.')
+        self.assertEqual(self.run_it('icon'), (1, 'Where is the f-ck_data_brokers tool?\nNo desktop.\n'))
+
+    def test_without_a_console_problems_get_a_window(self):
+        box = self.patch('fdb_console.message_box')
+        self.terminal.return_value = False
+        for trouble, words in ((Problem('Not today.'), 'Not today.'), (RuntimeError('odd'), 'RuntimeError')):
+            with self.subTest(trouble=trouble), mock.patch('fdbc.server.start', side_effect=trouble), mock.patch('sys.stdout', None):
+                self.assertEqual(fdb_console.main([]), 1)
+                self.assertIn(words, box.call_args[0][0])
 
     def test_the_tools_folder_is_never_changed(self):
         def look():
@@ -131,7 +169,6 @@ class CliTests(unittest.TestCase):
 
         before = look()
         self.run_it()
-        self.run_it('note', REF, 'hello')
         self.assertEqual(look(), before)
 
 
