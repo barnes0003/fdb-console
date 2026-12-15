@@ -51,6 +51,21 @@ def add_note(home, state, ref, text, when):
         raise Problem('The note is empty, so it was not saved.')
     notes = load_notes(home)
     notes.setdefault(ref, []).append({'at': when.strftime('%Y-%m-%d %H:%M'), 'text': text})
+    save_notes(home, notes)
+
+
+def delete_note(home, ref, at, text):
+    """Take away one note, named by its time and its exact text."""
+    notes, gone = load_notes(home), {'at': at, 'text': text}
+    if gone not in notes.get(ref, []):
+        raise Problem('That note is not there any more.')
+    notes[ref].remove(gone)
+    if not notes[ref]:
+        del notes[ref]
+    save_notes(home, notes)
+
+
+def save_notes(home, notes):
     write_file(Path(home) / 'notes.json', json.dumps(notes, indent=1, ensure_ascii=False))
 
 

@@ -63,6 +63,25 @@ class NoteTests(StoreCase):
             self.add(' \n ')
         self.assertFalse(self.home.exists())
 
+    def test_delete_takes_one_note(self):
+        for text in ('keep', 'twice', 'twice'):
+            self.add(text)
+        store.delete_note(self.home, REF, '2026-12-14 23:02', 'twice')
+        self.assertEqual([note['text'] for note in store.load_notes(self.home)[REF]], ['keep', 'twice'])
+
+    def test_deleting_the_last_note_drops_the_request(self):
+        self.add('only')
+        store.delete_note(self.home, REF, '2026-12-14 23:02', 'only')
+        self.assertEqual(store.load_notes(self.home), {})
+
+    def test_deleting_a_note_that_is_gone(self):
+        self.add('here')
+        for ref, at, text in ((REF, '2026-12-14 23:02', 'other'), (REF, None, 'here'), ('req-nope', '2026-12-14 23:02', 'here')):
+            with self.subTest(ref=ref, at=at, text=text):
+                with self.assertRaisesRegex(Problem, 'not there'):
+                    store.delete_note(self.home, ref, at, text)
+        self.assertEqual(len(store.load_notes(self.home)[REF]), 1)
+
     def test_damaged_notes_are_left_alone(self):
         self.home.mkdir()
         file = self.home / 'notes.json'
