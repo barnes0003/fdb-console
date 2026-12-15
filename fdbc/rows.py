@@ -173,5 +173,5 @@ def uncontacted(state):
 def totals(state, rows):
     count = lambda *keys: sum(1 for row in rows if row['stage_key'] in keys)
     by_letter, by_form = uncontacted(state)
-    return {'made': len(rows), 'waiting': count('answer_waiting', *WAITING), 'overdue': sum(1 for row in rows if row['overdue']),
+    return {'made': len(rows), 'unsent': count('draft', 'form_ready'), 'waiting': count('answer_waiting', *WAITING), 'overdue': sum(1 for row in rows if row['overdue']),
             'done': count('done', 'no_record'), 'refused': count('refused', 'bounced'), 'by_letter': by_letter, 'by_form': by_form}

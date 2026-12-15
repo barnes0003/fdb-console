@@ -78,6 +78,7 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
 .name { display: flex; gap: 8px; align-items: baseline; width: 100%; padding: 0; border: 0; background: none; font-weight: 700; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .name .slot { width: 12px; flex: none; }
 .name .star { width: 12px; height: 12px; }
+.ref { display: block; padding-left: 20px; color: var(--quiet); }
 .when { display: block; color: var(--quiet); }
 .when.late-text { color: var(--red-text); }
 .tag { display: inline-block; margin-left: 6px; padding: 0 7px; border: 1px solid var(--ink); border-radius: 6px; font-size: 13px; white-space: nowrap; }
@@ -133,7 +134,7 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
 <section aria-labelledby="all-title">
   <h2 id="all-title">All requests</h2>
   <div class="filters" id="filters">
-    <label>Find <input id="find" type="search" placeholder="Company, case number or note"></label>
+    <label>Find <input id="find" type="search" placeholder="Company, number or note"></label>
     <label>Stage <select id="stage"></select></label>
     <output id="shown"></output>
   </div>
@@ -234,7 +235,7 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
   $('headline').append(needy.length ? star() : '', el('span', {}, needy.length ? many(needy.length, 'request needs you', 'requests need you') : 'Nothing needs you right now'));
   $('built').textContent = 'Built ' + new Date(data.built * 1000).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' }) +
     '. This page is a snapshot: run fdb_console.py again to refresh it.';
-  [['Requests made', 'made'], ['Waiting on them', 'waiting'], ['Overdue', 'overdue'], ['Done', 'done'], ['Refused or dead address', 'refused']].forEach(function (total) {
+  [['Requests made', 'made'], ['Not sent yet', 'unsent'], ['Waiting on them', 'waiting'], ['Overdue', 'overdue'], ['Done', 'done'], ['Refused or dead', 'refused']].forEach(function (total) {
     var count = data.totals[total[1]];
     $('totals').append(el('div', { className: total[1] === 'overdue' && count ? 'late' : '' }, el('dt', {}, total[0]), el('dd', { className: 'figure' }, String(count))));
   });
@@ -279,7 +280,7 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
     ['stage', 'Stage', '21%', function (row) { return row.stage; }],
     ['sent', 'Sent', '12%', function (row) { return row.sent_at; }],
     ['deadline', 'Deadline', '13%', function (row) { return row.days_left === null ? 0 : row.due_at; }],
-    ['theirs', 'Case number', '13%', function (row) { return row.their_ref; }],
+    ['theirs', 'Their number', '13%', function (row) { return row.their_ref; }],
     ['note', 'Latest note', '', latest]
   ];
   columns.forEach(function (column) {
@@ -312,8 +313,8 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
   }
 
   function detail(row) {
-    var facts = el('p', { className: 'detail-facts quiet' }, el('span', {}, 'Reference ' + row.ref));
-    if (row.their_ref) facts.append(el('span', {}, 'Their case number ' + row.their_ref));
+    var facts = el('p', { className: 'detail-facts quiet' }, el('span', {}, 'Your reference ' + row.ref));
+    facts.append(el('span', {}, row.their_ref ? 'Their number ' + row.their_ref : 'No number from them yet'));
     if (row.action) facts.append(el('span', {}, 'Next: ' + row.action.why));
     var history = el('ul', { className: 'history' }), notes = el('ul', { className: 'history' });
     row.log.slice().reverse().forEach(function (line) { history.append(el('li', {}, line)); });
@@ -338,7 +339,7 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
     var deadline = el('td', { className: 'col-deadline' });
     if (row.days_left !== null) deadline.append(date(row.due_at), el('span', { className: 'when' + (row.overdue ? ' late-text' : '') }, left(row)));
     var node = el('tr', { className: 'row' + (isOpen ? ' open' : ''), id: 'row-' + row.ref },
-      el('td', { className: 'col-company' }, name),
+      el('td', { className: 'col-company' }, name, el('span', { className: 'ref' }, row.ref)),
       el('td', { className: 'col-stage' }, capital(row.stage), row.new_stage ? el('span', { className: 'tag' }, 'new stage') : null),
       el('td', { className: 'col-sent' }, date(row.sent_at) || el('span', { className: 'quiet' }, 'Not sent')),
       deadline,

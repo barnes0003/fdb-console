@@ -149,7 +149,7 @@ class TotalTests(RowCase):
         return totals(self.state, list(self.rows().values()))
 
     def test_totals(self):
-        self.assertEqual(self.totals(), {'made': 22, 'waiting': 11, 'overdue': 6, 'done': 2, 'refused': 4, 'by_letter': 3, 'by_form': 1})  # Viburnum Data counts: its request names no broker
+        self.assertEqual(self.totals(), {'made': 22, 'unsent': 2, 'waiting': 11, 'overdue': 6, 'done': 2, 'refused': 4, 'by_letter': 3, 'by_form': 1})  # Viburnum Data counts: its request names no broker
 
     def test_uncontacted_leaves_out_what_the_tool_passes_over(self):
         self.state['requests'] = {}
