@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fdb-console</title>
+<style>
+:root {
+  --ink: #000;
+  --paper: #fff;
+  --red: #ea2020;       /* the logo's red, for marks */
+  --red-text: #c81414;  /* a little darker, so small text stays readable */
+  --quiet: #595959;
+  --line: #d4d4d4;
+  --wash: #f3f3f3;
+  --stroke: 3px;
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); color-scheme: light; }
+body { margin: 0 auto; max-width: 1240px; padding: 24px 28px 96px; color: var(--ink); font: 16px/1.45 Arial, Helvetica, sans-serif; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, .figure { font-family: "Arial Black", Arial, Helvetica, sans-serif; font-weight: 900; letter-spacing: -.02em; }
+h1 { font-size: 40px; line-height: 1.1; }
+h2 { font-size: 24px; line-height: 1.2; }
+h3 { font-size: 16px; line-height: 1.35; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.quiet { color: var(--quiet); }
+.star { width: .72em; height: .72em; flex: none; stroke: var(--red); stroke-width: 17; }
+
+header { display: flex; align-items: center; gap: 28px; }
+header img { width: 168px; height: 168px; flex: none; }
+header h1 { display: flex; align-items: baseline; gap: .3em; }
+header p { margin-top: 10px; max-width: 62ch; }
+
+.totals { display: flex; flex-wrap: wrap; margin: 24px 0 0; border: var(--stroke) solid var(--ink); border-radius: 12px; }
+.totals div { flex: 1 1 130px; padding: 12px 18px 14px; }
+.totals dt { color: var(--quiet); }
+.totals dd { margin: 0; font-size: 30px; line-height: 1.15; }
+.totals .late dd { color: var(--red-text); }
+.more { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; margin-top: 14px; }
+.more span { display: inline-flex; align-items: center; gap: 10px; }
+
+section { margin-top: 48px; }
+.copy { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 4px 12px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); cursor: pointer; white-space: nowrap; }
+.copy svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; }
+.copy:hover, .copy.done { background: var(--ink); color: var(--paper); }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.group { margin-top: 18px; padding-top: 14px; border-top: var(--stroke) solid var(--ink); }
+.group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.group ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.group li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; min-height: 42px; padding: 4px 0; }
+.group li + li { border-top: 1px solid var(--line); }
+.jump { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.jump:hover { text-decoration-color: currentColor; }
+.late-text { color: var(--red-text); font-weight: 700; }
+
+.beside { margin-left: 12px; }
+
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px; margin: 16px 0 14px; }
+.filters label { display: grid; gap: 4px; }
+.filters input, .filters select { height: 38px; padding: 0 10px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); }
+.filters input { width: 260px; }
+.filters output { margin-left: auto; padding-bottom: 8px; color: var(--quiet); }
+
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+th { padding: 0; border-bottom: var(--stroke) solid var(--ink); text-align: left; vertical-align: bottom; }
+th button { width: 100%; padding: 8px 10px 8px 0; border: 0; background: none; font-weight: 700; text-align: left; cursor: pointer; }
+th button::after { content: " \2195"; color: #9a9a9a; font-weight: 400; }
+th[aria-sort=ascending] button::after { content: " \2191"; color: var(--ink); }
+th[aria-sort=descending] button::after { content: " \2193"; color: var(--ink); }
+td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+.row { cursor: pointer; }
+.row:hover td { background: var(--wash); }
+.row.open td { border-bottom-color: transparent; }
+.name { display: flex; gap: 8px; align-items: baseline; width: 100%; padding: 0; border: 0; background: none; font-weight: 700; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.name .slot { width: 12px; flex: none; }
+.name .star { width: 12px; height: 12px; }
+.when { display: block; color: var(--quiet); }
+.when.late-text { color: var(--red-text); }
+.tag { display: inline-block; margin-left: 6px; padding: 0 7px; border: 1px solid var(--ink); border-radius: 6px; font-size: 13px; white-space: nowrap; }
+.note-cell { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.detail td { padding: 4px 0 24px 20px; cursor: default; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 36px; }
+.detail-facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.detail ul { margin: 6px 0 0; padding: 0; list-style: none; }
+.detail li { padding: 4px 0; white-space: pre-wrap; }
+.detail label { display: block; margin-top: 12px; }
+.detail textarea { display: block; width: 100%; min-height: 76px; margin: 6px 0 8px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 8px; resize: vertical; }
+.detail .history { max-height: 300px; overflow: auto; }
+.empty { padding: 28px 0; }
+
+#said { position: fixed; left: 50%; bottom: 20px; width: min(760px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 12px; background: var(--ink); color: var(--paper); transform: translateX(-50%); }
+#said[hidden] { display: none; }
+#said input { width: 100%; margin-top: 6px; padding: 6px 8px; border: 1px solid #777; border-radius: 6px; background: #000; color: #fff; font: 14px Consolas, monospace; }
+
+@media (max-width: 900px) {
+  body { padding: 18px 18px 96px; }
+  header img { width: 112px; height: 112px; }
+  h1 { font-size: 30px; }
+  .col-theirs { display: none; }
+}
+@media (max-width: 640px) {
+  header { align-items: flex-start; gap: 14px; }
+  header img { width: 76px; height: 76px; }
+  h1 { font-size: 24px; }
+  .col-sent, .col-note { display: none; }
+  .detail-grid { grid-template-columns: 1fr; }
+  .filters label, .filters input, .filters select { width: 100%; }
+}
+</style>
+</head>
+<body>
+<header>
+  <img id="logo" alt="F*ck Data Brokers" src="{{LOGO}}">
+  <div>
+    <h1 id="headline"></h1>
+    <p id="built" class="quiet"></p>
+  </div>
+</header>
+
+<dl class="totals" id="totals"></dl>
+<div class="more" id="more"></div>
+
+<section id="needs" aria-labelledby="needs-title">
+  <h2 id="needs-title">Needs you</h2>
+  <p class="quiet">Each button copies a command. Paste it into PowerShell to run it.</p>
+  <div id="groups"></div>
+</section>
+
+<section aria-labelledby="all-title">
+  <h2 id="all-title">All requests</h2>
+  <div class="filters" id="filters">
+    <label>Find <input id="find" type="search" placeholder="Company, case number or note"></label>
+    <label>Stage <select id="stage"></select></label>
+    <output id="shown"></output>
+  </div>
+  <table id="table">
+    <thead><tr id="heads"></tr></thead>
+    <tbody id="body"></tbody>
+  </table>
+  <p id="empty" class="empty" hidden></p>
+</section>
+
+<div id="said" role="status" hidden></div>
+
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+(function () {
+  'use strict';
+  var data = JSON.parse(document.getElementById('data').textContent);
+  var rows = data.rows, openRows = {}, drafts = {}, sort = { key: 'deadline', down: false };
+  var $ = function (id) { return document.getElementById(id); };
+
+  // Everything from state.json is added as text, never as HTML: companies and their replies are other people's words.
+  function el(tag, props) {
+    var node = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (key) {
+      if (key in node) node[key] = props[key]; else node.setAttribute(key, props[key]);
+    });
+    for (var i = 2; i < arguments.length; i++) if (arguments[i] !== null) node.append(arguments[i]);
+    return node;
+  }
+  function svg(className, box, path) {
+    var ns = document.documentElement.namespaceURI.replace('1999/xhtml', '2000/svg');
+    var node = document.createElementNS(ns, 'svg'), line = document.createElementNS(ns, 'path');
+    node.setAttribute('viewBox', box); node.setAttribute('class', className); node.setAttribute('aria-hidden', 'true');
+    line.setAttribute('d', path); node.append(line);
+    return node;
+  }
+  function star() { return svg('star', '0 0 100 100', 'M50 0V100M0 50H100M15 15L85 85M85 15L15 85'); }
+  function many(count, one, more) { return count + ' ' + (count === 1 ? one : more); }
+  function capital(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
+  function date(seconds) {
+    var when = new Date(seconds * 1000);
+    return !seconds || isNaN(when) ? '' : when.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  // Copying
+  var hide;
+  function say(message, command, failed) {
+    clearTimeout(hide);
+    var box = $('said');
+    box.replaceChildren(message);
+    box.hidden = false;
+    if (command) {
+      var field = el('input', { value: command, readOnly: true, 'aria-label': 'Command' });
+      box.append(field);
+      if (failed) { field.focus(); field.select(); }
+    }
+    if (!failed) hide = setTimeout(function () { box.hidden = true; }, 5000);
+  }
+  function copy(command, button) {
+    function done() {
+      button.classList.add('done');
+      setTimeout(function () { button.classList.remove('done'); }, 1500);
+      say('Copied. Paste it into PowerShell.', command);
+    }
+    function old() {
+      var area = el('textarea', { value: command, readOnly: true });
+      area.style.cssText = 'position:fixed;top:0;opacity:0';
+      document.body.append(area);
+      area.select();
+      var worked = false;
+      try { worked = document.execCommand('copy'); } catch (problem) { /* said below */ }
+      area.remove();
+      if (worked) done(); else say('The browser blocked copying. The command is selected: press Ctrl+C.', command, true);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(command).then(done, old); else old();
+  }
+  function copyButton(label, command, about) {
+    var button = el('button', { type: 'button', className: 'copy', title: command }, svg('', '0 0 16 16', 'M5 5V1.5H14.5V11H11M1.5 5H11V14.5H1.5Z'), label);
+    if (about) button.setAttribute('aria-label', label + ', ' + about);
+    button.addEventListener('click', function () { copy(command, button); });
+    return button;
+  }
+
+  // PowerShell drops or misreads some characters in a program's arguments, so a note travels with those as %XX codes.
+  function encodeNote(text) {
+    return Array.from(text.replace(/\r\n?/g, '\n')).map(function (letter, at) {
+      if (/^[A-Za-z0-9 .,:;!?()\/@#+=_-]$/.test(letter) && !(at === 0 && letter === '-')) return letter;
+      return Array.from(new TextEncoder().encode(letter), function (byte) { return '%' + byte.toString(16).toUpperCase().padStart(2, '0'); }).join('');
+    }).join('');
+  }
+  function noteCommand(ref, text) {
+    var name = /^[A-Za-z0-9_:.-]+$/.test(ref) ? ref : "'" + ref.replace(/(['‘’‚‛])/g, '$1$1') + "'";
+    return data.note_prefix + ' ' + name + " --enc '" + encodeNote(text) + "'";
+  }
+
+  // Top of the page
+  var needy = rows.filter(function (row) { return row.action; });
+  $('headline').append(needy.length ? star() : '', el('span', {}, needy.length ? many(needy.length, 'request needs you', 'requests need you') : 'Nothing needs you right now'));
+  $('built').textContent = 'Built ' + new Date(data.built * 1000).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' }) +
+    '. This page is a snapshot: run fdb_console.py again to refresh it.';
+  [['Requests made', 'made'], ['Waiting on them', 'waiting'], ['Overdue', 'overdue'], ['Done', 'done'], ['Refused or dead address', 'refused']].forEach(function (total) {
+    var count = data.totals[total[1]];
+    $('totals').append(el('div', { className: total[1] === 'overdue' && count ? 'late' : '' }, el('dt', {}, total[0]), el('dd', { className: 'figure' }, String(count))));
+  });
+  data.next.forEach(function (next) {
+    if (next.count) $('more').append(el('span', {}, many(next.count, 'broker', 'brokers') + ' ' + next.text, copyButton(next.label, next.command)));
+  });
+
+  // Needs you: one group for each kind of work. A command every request in it shares is shown once, at the top.
+  var groups = {};
+  needy.forEach(function (row) { (groups[row.action.why] = groups[row.action.why] || []).push(row); });
+  function shared(group) {
+    return group[0].action.commands.filter(function (item) {
+      return group.every(function (row) { return row.action.commands.some(function (other) { return other.command === item.command; }); }) && item.command.indexOf(group[0].ref) < 0;
+    });
+  }
+  function weight(why) {  // late ones first, then work waiting to go out, then what no command helps with
+    var commands = groups[why][0].action.commands;
+    return !commands.length ? 2 : shared(groups[why]).length === commands.length ? 0 : 1;
+  }
+  Object.keys(groups).sort(function (a, b) { return weight(a) - weight(b) || a.localeCompare(b); }).forEach(function (why) {
+    var group = groups[why].sort(function (a, b) { return a.company.localeCompare(b.company); }), same = shared(group), list = el('ul');
+    group.forEach(function (row) {
+      var jump = el('button', { type: 'button', className: 'jump' }, row.company), own = el('div', { className: 'buttons' });
+      jump.addEventListener('click', function () { show(row.ref); });
+      row.action.commands.forEach(function (item) {
+        if (!same.some(function (other) { return other.command === item.command; })) own.append(copyButton(item.label, item.command, row.company));
+      });
+      list.append(el('li', {}, el('span', {}, jump, row.overdue ? el('span', { className: 'late-text beside' }, late(row)) : null), own));
+    });
+    var buttons = el('div', { className: 'buttons' });
+    same.forEach(function (item) { buttons.append(copyButton(item.label, item.command)); });
+    $('groups').append(el('div', { className: 'group' }, el('div', { className: 'group-head' }, el('h3', {}, capital(why) + ' (' + group.length + ')'), buttons), list));
+  });
+  $('needs').hidden = !needy.length;
+
+  // All requests
+  function late(row) { return row.days_left < 0 ? many(-row.days_left, 'day late', 'days late') : 'due today'; }
+  function left(row) { return row.overdue ? late(row) : row.days_left === 0 ? 'due today' : many(row.days_left, 'day left', 'days left'); }
+  function latest(row) { return row.notes.length ? String(row.notes[0].text || '') : ''; }
+  var columns = [
+    ['company', 'Company', '24%', function (row) { return row.company.toLowerCase(); }],
+    ['stage', 'Stage', '21%', function (row) { return row.stage; }],
+    ['sent', 'Sent', '12%', function (row) { return row.sent_at; }],
+    ['deadline', 'Deadline', '13%', function (row) { return row.days_left === null ? 0 : row.due_at; }],
+    ['theirs', 'Case number', '13%', function (row) { return row.their_ref; }],
+    ['note', 'Latest note', '', latest]
+  ];
+  columns.forEach(function (column) {
+    var button = el('button', { type: 'button' }, column[1]), head = el('th', { scope: 'col', className: 'col-' + column[0] }, button);
+    head.style.width = column[2];
+    button.addEventListener('click', function () {
+      sort = { key: column[0], down: sort.key === column[0] && !sort.down };
+      draw();
+    });
+    $('heads').append(head);
+  });
+
+  var stages = {};
+  rows.forEach(function (row) { stages[row.stage] = (stages[row.stage] || 0) + 1; });
+  $('stage').append(el('option', { value: '' }, 'All stages'));
+  Object.keys(stages).sort().forEach(function (stage) { $('stage').append(el('option', { value: 'is ' + stage }, capital(stage) + ' (' + stages[stage] + ')')); });
+
+  function chosen() {
+    var want = $('find').value.trim().toLowerCase(), stage = $('stage').value;
+    var value = columns.find(function (column) { return column[0] === sort.key; })[3];
+    return rows.filter(function (row) {
+      var words = [row.company, row.ref, row.their_ref].concat(row.notes.map(function (note) { return note.text; })).join('\n').toLowerCase();
+      return (!stage || stage === 'is ' + row.stage) && words.indexOf(want) >= 0;
+    }).sort(function (a, b) {
+      var x = value(a), y = value(b);
+      if (!x !== !y) return x ? -1 : 1;  // rows with nothing in this column go last, whichever way it is sorted
+      var order = typeof x === 'number' ? x - y : x.localeCompare(y);
+      return (sort.down ? -order : order) || a.company.localeCompare(b.company) || a.ref.localeCompare(b.ref);
+    });
+  }
+
+  function detail(row) {
+    var facts = el('p', { className: 'detail-facts quiet' }, el('span', {}, 'Reference ' + row.ref));
+    if (row.their_ref) facts.append(el('span', {}, 'Their case number ' + row.their_ref));
+    if (row.action) facts.append(el('span', {}, 'Next: ' + row.action.why));
+    var history = el('ul', { className: 'history' }), notes = el('ul', { className: 'history' });
+    row.log.slice().reverse().forEach(function (line) { history.append(el('li', {}, line)); });
+    row.notes.forEach(function (note) { notes.append(el('li', {}, el('span', { className: 'quiet' }, String(note.at || '') + '  '), String(note.text || ''))); });
+    var box = el('textarea', { value: drafts[row.ref] || '' });
+    box.addEventListener('input', function () { drafts[row.ref] = box.value; });
+    var button = el('button', { type: 'button', className: 'copy' }, 'Copy note command');
+    button.addEventListener('click', function () {
+      if (!box.value.trim()) { say('Write a note first.'); box.focus(); return; }
+      copy(noteCommand(row.ref, box.value.trim()), button);
+    });
+    return el('tr', { className: 'detail', id: 'detail-' + row.ref }, el('td', { colSpan: columns.length }, el('div', { className: 'detail-grid' }, facts,
+      el('div', {}, el('h3', {}, 'History'), row.log.length ? history : el('p', { className: 'quiet' }, 'Nothing recorded yet.')),
+      el('div', {}, el('h3', {}, 'Your notes'), row.notes.length ? notes : null,
+        el('label', {}, el('span', { className: 'quiet' }, 'Add a note. It appears here after you run the copied command.'), box), button))));
+  }
+
+  function line(row) {
+    var isOpen = !!openRows[row.ref], slot = el('span', { className: 'slot' });
+    if (row.action) { slot.append(star()); slot.title = 'Needs you'; }
+    var name = el('button', { type: 'button', className: 'name', 'aria-expanded': String(isOpen) }, slot, el('span', {}, row.company));
+    var deadline = el('td', { className: 'col-deadline' });
+    if (row.days_left !== null) deadline.append(date(row.due_at), el('span', { className: 'when' + (row.overdue ? ' late-text' : '') }, left(row)));
+    var node = el('tr', { className: 'row' + (isOpen ? ' open' : ''), id: 'row-' + row.ref },
+      el('td', { className: 'col-company' }, name),
+      el('td', { className: 'col-stage' }, capital(row.stage), row.new_stage ? el('span', { className: 'tag' }, 'new stage') : null),
+      el('td', { className: 'col-sent' }, date(row.sent_at) || el('span', { className: 'quiet' }, 'Not sent')),
+      deadline,
+      el('td', { className: 'col-theirs' }, row.their_ref),
+      el('td', { className: 'col-note' }, el('span', { className: 'note-cell' }, latest(row))));
+    node.addEventListener('click', function () {
+      if (String(getSelection())) return;  // they were selecting text to copy, not opening the row
+      if (openRows[row.ref]) delete openRows[row.ref]; else openRows[row.ref] = true;
+      draw();
+      var again = document.getElementById('row-' + row.ref);
+      if (again) again.querySelector('.name').focus({ preventScroll: true });
+    });
+    return node;
+  }
+
+  function draw() {
+    var list = chosen(), body = document.createDocumentFragment();
+    list.forEach(function (row) {
+      body.append(line(row));
+      if (openRows[row.ref]) body.append(detail(row));
+    });
+    $('body').replaceChildren(body);
+    columns.forEach(function (column, at) {
+      var head = $('heads').children[at];
+      if (column[0] === sort.key) head.setAttribute('aria-sort', sort.down ? 'descending' : 'ascending'); else head.removeAttribute('aria-sort');
+    });
+    $('shown').textContent = list.length === rows.length ? many(rows.length, 'request', 'requests') : list.length + ' of ' + many(rows.length, 'request', 'requests');
+    $('filters').hidden = $('table').hidden = !rows.length;
+    $('filters').style.display = rows.length ? '' : 'none';
+    $('empty').hidden = !!list.length;
+    $('empty').textContent = rows.length ? 'No request matches. Clear the search or pick another stage.' : 'No requests yet. Write the first letters with the tool, then build this page again.';
+  }
+
+  function show(ref) {
+    $('find').value = ''; $('stage').value = '';
+    openRows[ref] = true;
+    draw();
+    var row = document.getElementById('row-' + ref);
+    row.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    row.querySelector('.name').focus({ preventScroll: true });
+  }
+
+  $('find').addEventListener('input', draw);
+  $('stage').addEventListener('change', draw);
+  document.head.append(el('link', { rel: 'icon', type: 'image/png', href: $('logo').src }));
+  draw();
+})();
+</script>
+</body>
+</html>

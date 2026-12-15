@@ -84,8 +84,8 @@ def next_action(ref, request, labels, skipped, cmds, now):
     def act(why, *commands):
         return {'why': why, 'commands': [{'label': label, 'command': command} for label, command in commands]}
 
-    def chase(why):  # the tool's "chase" passes over brokers the person skips
-        return None if skipped else act(why, ('Copy chase', cmds.tool('chase')))
+    def chase(why, label):  # the tool's "chase" passes over brokers the person skips
+        return None if skipped else act(why, (label, cmds.tool('chase')))
 
     send_page = ('Open send page', cmds.open_page('send.html'))
     sent = ('Mark as sent', cmds.tool('sent', ref))
@@ -101,18 +101,18 @@ def next_action(ref, request, labels, skipped, cmds, now):
     if key == 'draft':
         return act('letter written, not sent', send_page, sent)
     if key == 'id_wall':
-        return chase('their only form demands ID: complain')
+        return chase('their only form demands ID: complain', 'See where to complain')
     if key == 'bounced':
         return act('their address is dead: look on their site for a new one')
     if key == 'refused':
         ended = 'final_notice' in as_list(request.get('answers')) and as_time(request.get('notice_due')) < now
-        return chase('ignored the final notice: complain') if ended else None
+        return chase('ignored the final notice: complain', 'See where to complain') if ended else None
     if key in WAITING:
         due, reminded = as_time(request.get('due_at')), as_time(request.get('reminded'))
         if reminded:
-            return chase('silent after a reminder: complain') if reminded + SILENCE_DAYS * DAY < now else None
+            return chase('silent after a reminder: complain', 'See where to complain') if reminded + SILENCE_DAYS * DAY < now else None
         if due and due < now:
-            return chase('overdue: write a reminder')
+            return chase('overdue: write a reminder', 'Write the reminders')
     return None
 
 
