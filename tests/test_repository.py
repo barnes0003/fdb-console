@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-PRIVATE_FILES = {'state.json', 'state.bak', 'notes.json', 'settings.json', 'dashboard.html'}
+PRIVATE_FILES = {'state.json', 'state.bak', 'notes.json', 'settings.json', 'running.json', 'dashboard.html'}
 
 SHAPES = {
     'an email address that is not made up': r'[A-Za-z0-9._%+-]+@(?!(?:[A-Za-z0-9-]+\.)*example\.com(?!\.?[A-Za-z0-9-]))[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}',
