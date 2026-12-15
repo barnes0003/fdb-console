@@ -1,0 +1,11 @@
+# The tool's data and copies of it. Only the made-up test files are allowed.
+*state*.json
+!tests/fixtures/*.json
+
+# fdb-console's own files. They belong in the user's .fdb-console folder, not here.
+dashboard.html
+notes.json
+settings.json
+
+*.tmp
+__pycache__/

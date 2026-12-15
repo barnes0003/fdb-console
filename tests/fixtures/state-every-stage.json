@@ -1,0 +1,576 @@
+{
+ "profile": {
+  "name": "Avery Exampleton",
+  "email": "avery@example.com",
+  "city": "Sampleville",
+  "region": "NC",
+  "country": "USA",
+  "place": "us_other"
+ },
+ "brokers": {
+  "broker-01": {
+   "name": "Alder Data",
+   "email": "privacy@broker-01.example.com",
+   "website": "https://broker-01.example.com",
+   "rights_url": ""
+  },
+  "broker-02": {
+   "name": "Birch Lists",
+   "email": "",
+   "website": "https://broker-02.example.com",
+   "rights_url": ""
+  },
+  "broker-03": {
+   "name": "Cedar Records",
+   "email": "privacy@broker-03.example.com",
+   "website": "https://broker-03.example.com",
+   "rights_url": "",
+   "same_as": "contacted-original"
+  },
+  "broker-04": {
+   "name": "Dogwood Leads",
+   "email": "privacy@broker-04.example.com",
+   "website": "https://broker-04.example.com",
+   "rights_url": ""
+  },
+  "broker-05": {
+   "name": "Elm Profiles",
+   "email": "privacy@broker-05.example.com",
+   "website": "https://broker-05.example.com",
+   "rights_url": ""
+  },
+  "broker-06": {
+   "name": "Fir Analytics",
+   "email": "privacy@broker-06.example.com",
+   "website": "https://broker-06.example.com",
+   "rights_url": ""
+  },
+  "broker-07": {
+   "name": "Ginkgo Search",
+   "email": "privacy@broker-07.example.com",
+   "website": "https://broker-07.example.com",
+   "rights_url": ""
+  },
+  "broker-08": {
+   "name": "Hazel Insights",
+   "email": "privacy@broker-08.example.com",
+   "website": "https://broker-08.example.com",
+   "rights_url": ""
+  },
+  "broker-09": {
+   "name": "Ironwood People",
+   "email": "privacy@broker-09.example.com",
+   "website": "https://broker-09.example.com",
+   "rights_url": ""
+  },
+  "broker-10": {
+   "name": "Juniper Audience",
+   "email": "privacy@broker-10.example.com",
+   "website": "https://broker-10.example.com",
+   "rights_url": ""
+  },
+  "broker-11": {
+   "name": "Katsura Marketing",
+   "email": "privacy@broker-11.example.com",
+   "website": "https://broker-11.example.com",
+   "rights_url": ""
+  },
+  "broker-12": {
+   "name": "Larch Identity",
+   "email": "",
+   "website": "https://broker-12.example.com",
+   "rights_url": ""
+  },
+  "broker-13": {
+   "name": "Maple Contacts",
+   "email": "privacy@broker-13.example.com",
+   "website": "",
+   "rights_url": ""
+  },
+  "broker-14": {
+   "name": "Nutmeg Data",
+   "email": "privacy@broker-14.example.com",
+   "website": "https://broker-14.example.com",
+   "rights_url": ""
+  },
+  "broker-15": {
+   "name": "Oak Directory",
+   "email": "privacy@broker-15.example.com",
+   "website": "https://broker-15.example.com",
+   "rights_url": ""
+  },
+  "broker-16": {
+   "name": "Pine Registry",
+   "email": "privacy@broker-16.example.com",
+   "website": "https://broker-16.example.com",
+   "rights_url": ""
+  },
+  "broker-17": {
+   "name": "Quince Records",
+   "email": "privacy@broker-17.example.com",
+   "website": "https://broker-17.example.com",
+   "rights_url": ""
+  },
+  "broker-18": {
+   "name": "Rowan Lists",
+   "email": "privacy@broker-18.example.com",
+   "website": "https://broker-18.example.com",
+   "rights_url": ""
+  },
+  "broker-19": {
+   "name": "Spruce Media",
+   "email": "privacy@broker-19.example.com",
+   "website": "https://broker-19.example.com",
+   "rights_url": ""
+  },
+  "broker-20": {
+   "name": "Tamarack Files",
+   "email": "privacy@broker-20.example.com",
+   "website": "https://broker-20.example.com",
+   "rights_url": ""
+  },
+  "broker-21": {
+   "name": "Umbra Reach",
+   "email": "privacy@broker-21.example.com",
+   "website": "https://broker-21.example.com",
+   "rights_url": ""
+  },
+  "broker-22": {
+   "name": "Viburnum Data",
+   "email": "privacy@broker-22.example.com",
+   "website": "https://broker-22.example.com",
+   "rights_url": ""
+  },
+  "free-letter": {
+   "name": "Walnut Data",
+   "email": "privacy@free-letter.example.com",
+   "website": "https://free-letter.example.com",
+   "rights_url": ""
+  },
+  "free-letter-here": {
+   "name": "Willow Data",
+   "email": "privacy@free-letter-here.example.com",
+   "website": "https://free-letter-here.example.com",
+   "rights_url": "",
+   "only": [
+    "us_other"
+   ]
+  },
+  "free-form": {
+   "name": "Yew Forms",
+   "email": "",
+   "website": "https://free-form.example.com",
+   "rights_url": ""
+  },
+  "app-example": {
+   "name": "Example Platform",
+   "email": "privacy@app-example.example.com",
+   "website": "https://app-example.example.com",
+   "rights_url": ""
+  },
+  "same-as-contacted": {
+   "name": "Alder Data Inc",
+   "email": "privacy@same-as-contacted.example.com",
+   "website": "https://same-as-contacted.example.com",
+   "rights_url": "",
+   "same_as": "broker-01"
+  },
+  "contacted-original": {
+   "name": "Zelkova Data",
+   "email": "privacy@contacted-original.example.com",
+   "website": "https://contacted-original.example.com",
+   "rights_url": ""
+  },
+  "skipped-one": {
+   "name": "Skipped Data",
+   "email": "privacy@skipped-one.example.com",
+   "website": "https://skipped-one.example.com",
+   "rights_url": ""
+  },
+  "work-contacts": {
+   "name": "Work Contact Seller",
+   "email": "privacy@work-contacts.example.com",
+   "website": "https://work-contacts.example.com",
+   "rights_url": "",
+   "business": true
+  },
+  "other-region": {
+   "name": "Elsewhere Data",
+   "email": "privacy@other-region.example.com",
+   "website": "https://other-region.example.com",
+   "rights_url": "",
+   "only": [
+    "eu"
+   ]
+  },
+  "no-way-in": {
+   "name": "No Address Data",
+   "email": "",
+   "website": "",
+   "rights_url": ""
+  }
+ },
+ "requests": {
+  "req-00000001": {
+   "ref": "req-00000001",
+   "broker": "broker-01",
+   "law": "us_other",
+   "state": "draft",
+   "subject": "Made-up subject [req-00000001]",
+   "body": "MADE-UP LETTER BODY req-00000001",
+   "sent_at": 0,
+   "due_at": 0,
+   "answers": [],
+   "log": [
+    "2026-12-01  Letter written."
+   ]
+  },
+  "req-00000002": {
+   "ref": "req-00000002",
+   "broker": "broker-02",
+   "law": "us_other",
+   "state": "draft",
+   "subject": "Made-up subject [req-00000002]",
+   "body": "MADE-UP LETTER BODY req-00000002",
+   "sent_at": 0,
+   "due_at": 0,
+   "answers": [],
+   "log": [
+    "2026-12-01  Form sheet written."
+   ],
+   "via": "form"
+  },
+  "req-00000003": {
+   "ref": "req-00000003",
+   "broker": "broker-03",
+   "law": "us_other",
+   "state": "sent",
+   "subject": "Made-up subject [req-00000003]",
+   "body": "MADE-UP LETTER BODY req-00000003",
+   "sent_at": 1796472000,
+   "due_at": 1800360000,
+   "answers": [],
+   "log": [
+    "2026-12-01  Letter written."
+   ]
+  },
+  "req-00000004": {
+   "ref": "req-00000004",
+   "broker": "broker-04",
+   "law": "us_other",
+   "state": "sent",
+   "subject": "Made-up subject [req-00000004]",
+   "body": "MADE-UP LETTER BODY req-00000004",
+   "sent_at": 1793016000,
+   "due_at": 1796904000,
+   "answers": [],
+   "log": [
+    "2026-12-01  Letter written."
+   ]
+  },
+  "req-00000005": {
+   "ref": "req-00000005",
+   "broker": "broker-05",
+   "law": "us_other",
+   "state": "sent",
+   "subject": "Made-up subject [req-00000005]",
+   "body": "MADE-UP LETTER BODY req-00000005",
+   "sent_at": 1792584000,
+   "due_at": 1796472000,
+   "answers": [],
+   "log": [
+    "2026-12-01  Letter written."
+   ],
+   "reminded": 1796904000
+  },
+  "req-00000006": {
+   "ref": "req-00000006",
+   "broker": "broker-06",
+   "law": "us_other",
+   "state": "sent",
+   "subject": "Made-up subject [req-00000006]",
+   "body": "MADE-UP LETTER BODY req-00000006",
+   "sent_at": 1791288000,
+   "due_at": 1795176000,
+   "answers": [],
+   "log": [
+    "2026-12-01  Letter written."
+   ],
+   "reminded": 1795608000
+  },
+  "req-00000007": {
+   "ref": "req-00000007",
+   "broker": "broker-07",
+   "law": "us_other",
+   "state": "sent",
+   "subject": "Made-up subject [req-00000007]",
+   "body": "MADE-UP LETTER BODY req-00000007",
+   "sent_at": 1792843200,
+   "due_at": 1796731200,
+   "answers": [],
+   "log": [
+    "2026-12-01  Letter written."
+   ],
+   "reminded": 1797249600
+  },
+  "req-00000008": {
+   "ref": "req-00000008",
+   "broker": "broker-08",
+   "law": "us_other",
+   "state": "acknowledged",
+   "subject": "Made-up subject [req-00000008]",
+   "body": "MADE-UP LETTER BODY req-00000008",
+   "sent_at": 1796299200,
+   "due_at": 1800187200,
+   "answers": [],
+   "log": [
+    "2026-12-01  Letter written."
+   ],
+   "their_ref": "CASE-1001"
+  },
+  "req-00000009": {
+   "ref": "req-00000009",
+   "broker": "broker-09",
+   "law": "us_other",
+   "state": "answered",
+   "subject": "Made-up subject [req-00000009]",
+   "body": "MADE-UP LETTER BODY req-00000009",
+   "sent_at": 1795608000,
+   "due_at": 1799496000,
+   "answers": [
+    "wants_details"
+   ],
+   "log": [
+    "2026-12-01  Letter written."
+   ]
+  },
+  "req-0000000a": {
+   "ref": "req-0000000a",
+   "broker": "broker-10",
+   "law": "us_other",
+   "state": "answered",
+   "subject": "Made-up subject [req-0000000a]",
+   "body": "MADE-UP LETTER BODY req-0000000a",
+   "sent_at": 1795521600,
+   "due_at": 1799409600,
+   "answers": [
+    "wants_id"
+   ],
+   "log": [
+    "2026-12-01  Letter written."
+   ]
+  },
+  "req-0000000b": {
+   "ref": "req-0000000b",
+   "broker": "broker-11",
+   "law": "us_other",
+   "state": "form",
+   "subject": "Made-up subject [req-0000000b]",
+   "body": "MADE-UP LETTER BODY req-0000000b",
+   "sent_at": 1796040000,
+   "due_at": 1799928000,
+   "answers": [],
+   "log": [
+    "2026-12-01  Letter written."
+   ],
+   "via": "form",
+   "form_url": "https://broker-11.example.com/form"
+  },
+  "req-0000000c": {
+   "ref": "req-0000000c",
+   "broker": "broker-12",
+   "law": "us_other",
+   "state": "id_wall",
+   "subject": "Made-up subject [req-0000000c]",
+   "body": "MADE-UP LETTER BODY req-0000000c",
+   "sent_at": 0,
+   "due_at": 0,
+   "answers": [],
+   "log": [
+    "2026-12-01  Letter written."
+   ],
+   "via": "form"
+  },
+  "req-0000000d": {
+   "ref": "req-0000000d",
+   "broker": "broker-13",
+   "law": "us_other",
+   "state": "bounced",
+   "subject": "Made-up subject [req-0000000d]",
+   "body": "MADE-UP LETTER BODY req-0000000d",
+   "sent_at": 1796558400,
+   "due_at": 1800446400,
+   "answers": [],
+   "log": [
+    "2026-12-01  Letter written."
+   ]
+  },
+  "req-0000000e": {
+   "ref": "req-0000000e",
+   "broker": "broker-14",
+   "law": "us_other",
+   "state": "refused",
+   "subject": "Made-up subject [req-0000000e]",
+   "body": "MADE-UP LETTER BODY req-0000000e",
+   "sent_at": 1793880000,
+   "due_at": 1797768000,
+   "answers": [
+    "refused",
+    "final_notice"
+   ],
+   "log": [
+    "2026-12-01  Letter written."
+   ],
+   "notice_due": 1797163200
+  },
+  "req-0000000f": {
+   "ref": "req-0000000f",
+   "broker": "broker-15",
+   "law": "us_other",
+   "state": "refused",
+   "subject": "Made-up subject [req-0000000f]",
+   "body": "MADE-UP LETTER BODY req-0000000f",
+   "sent_at": 1793880000,
+   "due_at": 1797768000,
+   "answers": [
+    "refused",
+    "final_notice"
+   ],
+   "log": [
+    "2026-12-01  Letter written."
+   ],
+   "notice_due": 1797595200
+  },
+  "req-00000010": {
+   "ref": "req-00000010",
+   "broker": "broker-16",
+   "law": "us_other",
+   "state": "refused",
+   "subject": "Made-up subject [req-00000010]",
+   "body": "MADE-UP LETTER BODY req-00000010",
+   "sent_at": 1793880000,
+   "due_at": 1797768000,
+   "answers": [
+    "refused",
+    "final_notice"
+   ],
+   "log": [
+    "2026-12-01  Letter written."
+   ],
+   "notice_due": 1797940800
+  },
+  "req-00000011": {
+   "ref": "req-00000011",
+   "broker": "broker-17",
+   "law": "us_other",
+   "state": "done",
+   "subject": "Made-up subject [req-00000011]",
+   "body": "MADE-UP LETTER BODY req-00000011",
+   "sent_at": 1794744000,
+   "due_at": 1798632000,
+   "answers": [],
+   "log": [
+    "2026-12-01  Letter written."
+   ],
+   "their_ref": "DEL-77"
+  },
+  "req-00000012": {
+   "ref": "req-00000012",
+   "broker": "broker-18",
+   "law": "us_other",
+   "state": "no_record",
+   "subject": "Made-up subject [req-00000012]",
+   "body": "MADE-UP LETTER BODY req-00000012",
+   "sent_at": 1794744000,
+   "due_at": 1798632000,
+   "answers": [],
+   "log": [
+    "2026-12-01  Letter written."
+   ]
+  },
+  "req-00000013": {
+   "ref": "req-00000013",
+   "broker": "broker-19",
+   "law": "us_other",
+   "state": "paused",
+   "subject": "Made-up subject [req-00000013]",
+   "body": "MADE-UP LETTER BODY req-00000013",
+   "sent_at": 1796904000,
+   "due_at": 1800792000,
+   "answers": [],
+   "log": [
+    "2026-12-01  Letter written."
+   ]
+  },
+  "req-00000014": {
+   "ref": "req-00000014",
+   "broker": "broker-20",
+   "law": "us_other",
+   "state": "answered",
+   "subject": "Made-up subject [req-00000014]",
+   "body": "MADE-UP LETTER BODY req-00000014",
+   "sent_at": 1792152000,
+   "due_at": 1796040000,
+   "answers": [
+    "wants_id"
+   ],
+   "log": [
+    "2026-12-01  Letter written."
+   ]
+  },
+  "req-00000015": {
+   "ref": "req-00000015",
+   "broker": "broker-21",
+   "law": "us_other",
+   "state": "sent",
+   "subject": "Made-up subject [req-00000015]",
+   "body": "MADE-UP LETTER BODY req-00000015",
+   "sent_at": 1792152000,
+   "due_at": 1796040000,
+   "answers": [],
+   "log": [
+    "2026-12-01  Letter written."
+   ]
+  },
+  "req-00000016": {
+   "ref": "req-00000016",
+   "state": "sent"
+  }
+ },
+ "mail": [
+  {
+   "ref": "req-00000007",
+   "label": "reminder",
+   "subject": "Made-up subject",
+   "body": "MADE-UP LETTER BODY"
+  },
+  {
+   "ref": "req-0000000a",
+   "label": "answer-wants_id",
+   "subject": "Made-up subject",
+   "body": "MADE-UP LETTER BODY"
+  },
+  {
+   "ref": "req-00000010",
+   "label": "final-notice",
+   "subject": "Made-up subject",
+   "body": "MADE-UP LETTER BODY"
+  },
+  {
+   "ref": "req-00000014",
+   "label": "answer-wants_id",
+   "subject": "Made-up subject",
+   "body": "MADE-UP LETTER BODY"
+  },
+  {
+   "ref": "req-00000014",
+   "label": "reminder",
+   "subject": "Made-up subject",
+   "body": "MADE-UP LETTER BODY"
+  }
+ ],
+ "skip": [
+  "broker-21",
+  "skipped-one"
+ ]
+}
