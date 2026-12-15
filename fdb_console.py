@@ -15,8 +15,8 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import unquote
 
-from fdbc import page, rows, source, store
-from fdbc.commands import Commands
+from fdbc import copy_page, rows, source, store
+from fdbc.commands import Commands, with_commands
 from fdbc.source import Problem
 
 
@@ -43,9 +43,9 @@ def find_launcher(own):
 
 def build(own, home, state, show):
     cmds = Commands(find_launcher(own), Path(__file__).resolve(), home)
-    found = rows.build_rows(state, store.load_notes(own), cmds, time.time())
+    found = with_commands(rows.build_rows(state, store.load_notes(own), time.time()), cmds)
     file = own / 'dashboard.html'
-    store.write_file(file, page.render(found, rows.totals(state, found), cmds, datetime.now()))
+    store.write_file(file, copy_page.render(found, rows.totals(state, found), cmds, datetime.now()))
     print('Dashboard built: ' + str(file))
     if show and not webbrowser.open(file.as_uri()):
         print('No browser opened. Open that file yourself.')

@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>fdb-console</title>
 <style>
@@ -43,9 +42,17 @@ header p { margin-top: 10px; max-width: 62ch; }
 .more span { display: inline-flex; align-items: center; gap: 10px; }
 
 section { margin-top: 48px; }
-.copy { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 4px 12px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); cursor: pointer; white-space: nowrap; }
-.copy svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; }
-.copy:hover, .copy.done { background: var(--ink); color: var(--paper); }
+.do { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 4px 12px; border: 2px solid currentColor; border-radius: 8px; background: none; cursor: pointer; }
+.do:hover:enabled, .do.main { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.do.main:hover:enabled { background: var(--paper); color: var(--ink); }
+.do:disabled { border-color: var(--line); color: #767676; cursor: default; }
+.do[aria-busy] { cursor: progress; }
+.do .star { width: 14px; height: 14px; animation: turn 1.6s linear infinite; }
+@keyframes turn { to { transform: rotate(1turn); } }
+.ask { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; padding: 4px 4px 4px 12px; border-radius: 8px; background: var(--wash); box-shadow: inset 4px 0 var(--red); color: var(--ink); }
+.ask .do:not(.main):hover:enabled { background: var(--paper); color: var(--ink); }  /* the pointer starts on Cancel: it must not look like the yes */
+.ask p { max-width: 60ch; }
+.ask input { width: 72px; height: 34px; margin-left: 6px; padding: 0 8px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .group { margin-top: 18px; padding-top: 14px; border-top: var(--stroke) solid var(--ink); }
@@ -84,19 +91,41 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
 .tag { display: inline-block; margin-left: 6px; padding: 0 7px; border: 1px solid var(--ink); border-radius: 6px; font-size: 13px; white-space: nowrap; }
 .note-cell { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .detail td { padding: 4px 0 24px 20px; cursor: default; }
+.detail-next { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.detail-part + .detail-part { margin-top: 24px; }
 .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 36px; }
 .detail-facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 24px; }
 .detail ul { margin: 6px 0 0; padding: 0; list-style: none; }
-.detail li { padding: 4px 0; white-space: pre-wrap; }
+.detail li { padding: 4px 0; }
+.words { white-space: pre-wrap; }
+.small { padding: 0 2px; border: 0; background: none; color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.small:hover:enabled { color: var(--red-text); }
+.detail li .ask { display: flex; margin: 6px 0; }
+.one-line { display: flex; gap: 8px; margin-top: 6px; }
+.one-line input { flex: 1; min-width: 0; height: 38px; padding: 0 10px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); }
 .detail label { display: block; margin-top: 12px; }
 .detail textarea { display: block; width: 100%; min-height: 76px; margin: 6px 0 8px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 8px; resize: vertical; }
 .detail .history { max-height: 300px; overflow: auto; }
 .empty { padding: 28px 0; }
 
-#said { position: fixed; left: 50%; bottom: 20px; width: min(760px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 12px; background: var(--ink); color: var(--paper); transform: translateX(-50%); }
-#said[hidden] { display: none; }
-#said input { width: 100%; margin-top: 6px; padding: 6px 8px; border: 1px solid #777; border-radius: 6px; background: #000; color: #fff; font: 14px Consolas, monospace; }
+#notice { margin: 0 0 24px; padding: 12px 16px; border: var(--stroke) solid var(--red); border-radius: 12px; background: var(--paper); white-space: pre-wrap; }
+#notice.stopped { position: sticky; top: 12px; z-index: 2; }
+#said { position: fixed; z-index: 3; left: 50%; bottom: 20px; width: min(820px, calc(100vw - 32px)); padding: 14px 18px; border-radius: 12px; background: var(--ink); color: var(--paper); transform: translateX(-50%); }
+#said.bad { box-shadow: inset 8px 0 var(--red); padding-left: 26px; }
+#said[hidden], #notice[hidden] { display: none; }
+#said h3 { padding-right: 76px; }
+#said-text { max-height: 38vh; overflow: auto; padding-right: 76px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#said h3:not([hidden]) + #said-text { margin-top: 6px; padding-right: 0; }
+#said-next { margin-top: 12px; align-items: center; }
+#said-next:empty { display: none; }
+#said .do { border-color: var(--paper); }
+#said .do:hover:enabled { background: var(--paper); color: var(--ink); }
+#said .do:disabled { border-color: #777; color: #aaa; }
+#said .ask .do { border-color: var(--ink); }
+#said .ask .do.main:hover:enabled { background: var(--paper); }
+#said-close { position: absolute; top: 10px; right: 12px; min-height: 30px; padding: 2px 10px; }
 
+@media (prefers-reduced-motion: reduce) { .do .star { animation: none; } }
 @media (max-width: 900px) {
   body { padding: 18px 18px 96px; }
   header img { width: 112px; height: 112px; }
@@ -114,20 +143,21 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
 </style>
 </head>
 <body>
+<div id="notice" role="alert" hidden></div>
 <header>
   <img id="logo" alt="F*ck Data Brokers" src="{{LOGO}}">
   <div>
-    <h1 id="headline"></h1>
+    <h1 id="headline">Reading your requests</h1>
     <p id="built" class="quiet"></p>
   </div>
 </header>
 
+<main id="main" hidden>
 <dl class="totals" id="totals"></dl>
 <div class="more" id="more"></div>
 
 <section id="needs" aria-labelledby="needs-title">
   <h2 id="needs-title">Needs you</h2>
-  <p class="quiet">Each button copies a command. Paste it into PowerShell to run it.</p>
   <div id="groups"></div>
 </section>
 
@@ -145,17 +175,27 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
   <p id="empty" class="empty" hidden></p>
 </section>
 
-<div id="said" role="status" hidden></div>
+</main>
 
-<script type="application/json" id="data">{{DATA}}</script>
+<div id="said" tabindex="-1" hidden>
+  <div role="status"><h3 id="said-title"></h3><div id="said-text"></div></div>
+  <div id="said-next" class="buttons"></div>
+  <button type="button" id="said-close" class="do">Close</button>
+</div>
+
 <script>
 (function () {
   'use strict';
-  var data = JSON.parse(document.getElementById('data').textContent);
-  var rows = data.rows, openRows = {}, drafts = {}, sort = { key: 'deadline', down: false };
+  var key = new URLSearchParams(location.search).get('key') || '';
+  var data = null, rows = [], openRows = {}, sort = { key: 'deadline', down: false };
+  var drafts = {};      // what is typed and not yet saved: {field: text}
+  var asking = null;    // the button waiting for a yes: {id, item, since}
+  var busy = '';        // the id of the button whose work is running
+  var result = null;    // what the last action said: {title, ok, said, ref, pages}
+  var stopped = false;
   var $ = function (id) { return document.getElementById(id); };
 
-  // Everything from state.json is added as text, never as HTML: companies and their replies are other people's words.
+  // Everything from the tool is added as text, never as HTML: companies and their replies are other people's words.
   function el(tag, props) {
     var node = document.createElement(tag);
     Object.keys(props || {}).forEach(function (key) {
@@ -164,112 +204,293 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
     for (var i = 2; i < arguments.length; i++) if (arguments[i] !== null) node.append(arguments[i]);
     return node;
   }
-  function svg(className, box, path) {
+  function star() {
     var ns = document.documentElement.namespaceURI.replace('1999/xhtml', '2000/svg');
     var node = document.createElementNS(ns, 'svg'), line = document.createElementNS(ns, 'path');
-    node.setAttribute('viewBox', box); node.setAttribute('class', className); node.setAttribute('aria-hidden', 'true');
-    line.setAttribute('d', path); node.append(line);
+    node.setAttribute('viewBox', '0 0 100 100'); node.setAttribute('class', 'star'); node.setAttribute('aria-hidden', 'true');
+    line.setAttribute('d', 'M50 0V100M0 50H100M15 15L85 85M85 15L15 85'); node.append(line);
     return node;
   }
-  function star() { return svg('star', '0 0 100 100', 'M50 0V100M0 50H100M15 15L85 85M85 15L15 85'); }
   function many(count, one, more) { return count + ' ' + (count === 1 ? one : more); }
   function capital(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
   function date(seconds) {
     var when = new Date(seconds * 1000);
     return !seconds || isNaN(when) ? '' : when.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
+  function find(ref) { return rows.find(function (row) { return row.ref === ref; }); }
 
-  // Copying
+  // Talking to the program
+
+  function ask(path, body) {
+    return fetch(path, { method: body ? 'POST' : 'GET', headers: { 'X-Key': key }, body: body && JSON.stringify(body) }).then(function (answer) {
+      if (answer.ok) return answer.json();
+      throw new Error(answer.status === 413 ? 'That is too long to send.' : 'The program did not accept that. Refresh the page and try again.');
+    });
+  }
+
+  var asked = 0, pressing = false, late_draw = false;
+  function load() {
+    var turn = ++asked;
+    return ask('/data').then(function (fresh) {
+      if (turn !== asked) return;
+      if (fresh.problem) { notice(fresh.problem); return; }
+      var same = data && JSON.stringify([data.rows, data.totals, data.next]) === JSON.stringify([fresh.rows, fresh.totals, fresh.next]);
+      data = fresh; rows = fresh.rows;
+      if (!stopped) notice('');
+      if (same) built(); else if (pressing) late_draw = true; else draw();
+    }, function () { /* when the program is gone, watch() says so */ });
+  }
+  function look() { if (!busy && !stopped) load(); }
+
+  // Nothing may move between the press and the release of a click, or it lands on another button.
+  addEventListener('pointerdown', function () { pressing = true; }, true);
+  ['pointerup', 'pointercancel', 'blur'].forEach(function (name) {
+    addEventListener(name, function () {
+      setTimeout(function () {
+        pressing = false;
+        if (late_draw) { late_draw = false; draw(); }
+      }, 0);
+    });
+  });
+
+  // One connection stays open for as long as this page does. That is how the program knows it is needed, and how the
+  // page knows when the program is gone.
+  async function watch() {
+    for (;;) {
+      try {
+        var answer = await fetch('/alive', { headers: { 'X-Key': key } });
+        if (!answer.ok) break;
+        var reader = answer.body.getReader();
+        try { while (!(await reader.read()).done); } catch (problem) { /* cut off: try once more below */ }
+      } catch (problem) { break; }
+      await new Promise(function (go) { setTimeout(go, 700); });
+    }
+    stopped = true; asking = null;
+    if (data) draw(); else $('headline').textContent = 'Nothing to show';
+    notice('fdb-console has stopped. Open it again to carry on.' + (Object.keys(drafts).length ? ' What you typed here is not saved: copy it first.' : ''));
+  }
+
+  function notice(text) {
+    $('notice').hidden = !text;
+    $('notice').className = stopped ? 'stopped' : '';
+    if ($('notice').textContent !== text) $('notice').textContent = text;
+  }
+
+  // Doing things
+
+  function pagesOffered() {
+    var found = {};
+    rows.forEach(function (row) {
+      (row.action ? row.action.buttons : []).forEach(function (button) { if (button.do === 'open') found[row.ref + ' ' + button.params.page] = button; });
+    });
+    return found;
+  }
+
+  /* item: what a button is. {label, do, params}, and where it helps: who (the company, for the title), ask (the question
+     to answer first), yes, count (the question is "how many"), ref (offer that request's next step afterwards), clears
+     (the typed text to forget once it is saved). */
+  function run(id, item) {
+    if (busy || stopped) return;
+    var before = pagesOffered(), typed = item.clears && drafts[item.clears], answer;
+    busy = id; asking = null; result = null;
+    draw();
+    ask('/do', { name: item.do, params: item.params }).catch(function (problem) {
+      return { ok: false, said: problem instanceof TypeError ? 'The program stopped before it answered. Open it again and check whether this was done.' : problem.message };
+    }).then(function (said) {
+      answer = said;
+      if (answer.ok && item.clears && drafts[item.clears] === typed) delete drafts[item.clears];
+      return load();
+    }).then(function () {
+      var after = pagesOffered(), pages = {};
+      if (answer.ok && !item.ref) Object.keys(after).forEach(function (key) { if (!before[key]) pages[after[key].params.page] = after[key]; });
+      busy = '';
+      result = { title: item.label + (item.who ? ', ' + item.who : ''), ok: answer.ok, said: answer.said, ref: answer.ok && item.ref, pages: Object.values(pages) };
+      draw();
+      say();
+    });
+  }
+
   var hide;
-  function say(message, command, failed) {
+  function say() {
     clearTimeout(hide);
-    var box = $('said');
-    box.replaceChildren(message);
-    box.hidden = false;
-    if (command) {
-      var field = el('input', { value: command, readOnly: true, 'aria-label': 'Command' });
-      box.append(field);
-      if (failed) { field.focus(); field.select(); }
-    }
-    if (!failed) hide = setTimeout(function () { box.hidden = true; }, 5000);
+    var short = result.ok && result.said.length < 160 && !result.ref && !result.pages.length;
+    $('said').hidden = false;
+    $('said').className = result.ok ? '' : 'bad';
+    $('said-title').hidden = short;
+    $('said-title').textContent = result.title;
+    $('said-text').textContent = result.said;
+    $('said-text').scrollTop = 0;
+    if (document.activeElement === document.body) $('said').focus({ preventScroll: true });  // the button that was pressed may be gone
+    if (short) hide = setTimeout(closeSaid, 7000);
+    room();
   }
-  function copy(command, button) {
-    function done() {
-      button.classList.add('done');
-      setTimeout(function () { button.classList.remove('done'); }, 1500);
-      say('Copied. Paste it into PowerShell.', command);
-    }
-    function old() {
-      var area = el('textarea', { value: command, readOnly: true });
-      area.style.cssText = 'position:fixed;top:0;opacity:0';
-      document.body.append(area);
-      area.select();
-      var worked = false;
-      try { worked = document.execCommand('copy'); } catch (problem) { /* said below */ }
-      area.remove();
-      if (worked) done(); else say('The browser blocked copying. The command is selected: press Ctrl+C.', command, true);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(command).then(done, old); else old();
+  function closeSaid() {
+    clearTimeout(hide);
+    result = null;
+    $('said').hidden = true;
+    room();
   }
-  function copyButton(label, command, about) {
-    var button = el('button', { type: 'button', className: 'copy', title: command }, svg('', '0 0 16 16', 'M5 5V1.5H14.5V11H11M1.5 5H11V14.5H1.5Z'), label);
-    if (about) button.setAttribute('aria-label', label + ', ' + about);
-    button.addEventListener('click', function () { copy(command, button); });
+  function room() {  // so the panel never covers the end of the page for good
+    document.body.style.paddingBottom = $('said').hidden ? '' : $('said').offsetHeight + 48 + 'px';
+  }
+  function drawSaid() {
+    var next = $('said-next');
+    next.replaceChildren();
+    if (!result) { if (!$('said').hidden) closeSaid(); return; }
+    var row = result.ref && find(result.ref);
+    if (row) {
+      next.append(el('span', {}, row.action ? 'Next: ' + row.action.why : 'Nothing more for you to do on this one right now.'));
+      controls('said', row).forEach(function (node) { next.append(node); });
+    }
+    result.pages.forEach(function (item) { next.append(control('said', item)); });
+    room();
+  }
+
+  // Buttons
+
+  // "Sent" and "demands ID" cannot be taken back in the tool, so those ask first.
+  function dressed(button, row) {
+    var item = Object.assign({}, button);
+    if (item.do !== 'open' && item.do !== 'chase') item.who = row.company;
+    if (item.do === 'sent') { item.ask = 'Sent? This cannot be undone.'; item.yes = 'Yes, it is sent'; }
+    if (item.do === 'noid') { item.ask = 'Does their form demand ID? This cannot be undone.'; item.yes = 'Yes, it does'; }
+    if (item.do === 'noid' || item.do === 'checkform') item.ref = row.ref;
+    return item;
+  }
+  function controls(place, row) {
+    return (row.action ? row.action.buttons : []).map(function (button) { return control(place, dressed(button, row)); });
+  }
+
+  function control(place, item, look) {
+    var id = item.id || [place, item.do, JSON.stringify(item.params)].join(' ');
+    if (asking && asking.id === id) return question(id);
+    var button = el('button', { type: 'button', className: look || 'do', 'data-id': id }, item.label);
+    if (item.who) button.setAttribute('aria-label', item.label + ', ' + item.who);
+    if (busy === id) { button.prepend(star()); button.setAttribute('aria-busy', 'true'); button.setAttribute('aria-disabled', 'true'); }
+    else button.disabled = !!busy || stopped;
+    button.addEventListener('click', function () {
+      if (busy || stopped) return;
+      if (!item.ask) { run(id, item.fill ? item.fill() : item); return; }
+      asking = { id: id, item: item, since: Date.now() };  // kept as it is now: "yes" is only ever for what was listed
+      draw();
+      var first = document.querySelector('.ask input') || document.querySelector('.ask .main');
+      if (first) { first.focus({ preventScroll: true }); if (first.select) first.select(); }
+    });
     return button;
   }
 
-  // PowerShell drops or misreads some characters in a program's arguments, so a note travels with those as %XX codes.
-  function encodeNote(text) {
-    return Array.from(text.replace(/\r\n?/g, '\n')).map(function (letter, at) {
-      if (/^[A-Za-z0-9 .,:;!?()\/@#+=_-]$/.test(letter) && !(at === 0 && letter === '-')) return letter;
-      return Array.from(new TextEncoder().encode(letter), function (byte) { return '%' + byte.toString(16).toUpperCase().padStart(2, '0'); }).join('');
-    }).join('');
+  function question(id) {
+    var item = asking.item, since = asking.since, count = null;
+    var yes = el('button', { type: 'button', className: 'do main', 'data-id': 'yes' }, item.yes);
+    var no = el('button', { type: 'button', className: 'do', 'data-id': 'no' }, 'Cancel');
+    var words = el(item.count ? 'label' : 'p', {}, item.ask);
+    if (item.count) {
+      count = field('count ' + item.do, 'input', { type: 'number', min: 1, max: 50 }, '5');
+      words.append(count);
+      count.addEventListener('keydown', function (event) { if (event.key === 'Enter') yes.click(); });
+    }
+    yes.addEventListener('click', function () {
+      if (Date.now() - since < 350) return;  // the second half of a double-click is not an answer
+      var chosen = Object.assign({}, item);
+      if (count) { chosen.params = { limit: Number(count.value) }; delete drafts['count ' + item.do]; }
+      run(id, chosen);
+    });
+    no.addEventListener('click', cancel);
+    return el('div', { className: 'ask', role: 'group', 'aria-label': item.label }, words, yes, no);
   }
-  function noteCommand(ref, text) {
-    var name = /^[A-Za-z0-9_:.-]+$/.test(ref) ? ref : "'" + ref.replace(/(['‘’‚‛])/g, '$1$1') + "'";
-    return data.note_prefix + ' ' + name + " --enc '" + encodeNote(text) + "'";
+  function cancel() {
+    var id = asking.id;
+    asking = null;
+    draw();
+    var back = document.querySelector('[data-id="' + CSS.escape(id) + '"]');
+    if (back) back.focus({ preventScroll: true });
+  }
+  addEventListener('keydown', function (event) { if (event.key === 'Escape' && asking) cancel(); });
+
+  // A field that keeps what is typed in it when the page is drawn again.
+  function field(id, tag, props, start) {
+    var node = el(tag, Object.assign({ 'data-id': id }, props));
+    node.value = id in drafts ? drafts[id] : start || '';
+    node.addEventListener('input', function () {
+      if (node.value === (start || '')) delete drafts[id]; else drafts[id] = node.value;
+    });
+    return node;
   }
 
-  // Top of the page
-  var needy = rows.filter(function (row) { return row.action; });
-  $('headline').append(needy.length ? star() : '', el('span', {}, needy.length ? many(needy.length, 'request needs you', 'requests need you') : 'Nothing needs you right now'));
-  $('built').textContent = 'Built ' + new Date(data.built * 1000).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' }) +
-    '. This page is a snapshot: run fdb_console.py again to refresh it.';
-  [['Requests made', 'made'], ['Not sent yet', 'unsent'], ['Waiting on them', 'waiting'], ['Overdue', 'overdue'], ['Done', 'done'], ['Refused or dead', 'refused']].forEach(function (total) {
-    var count = data.totals[total[1]];
-    $('totals').append(el('div', { className: total[1] === 'overdue' && count ? 'late' : '' }, el('dt', {}, total[0]), el('dd', { className: 'figure' }, String(count))));
-  });
-  data.next.forEach(function (next) {
-    if (next.count) $('more').append(el('span', {}, many(next.count, 'broker', 'brokers') + ' ' + next.text, copyButton(next.label, next.command)));
-  });
+  // Drawing. Everything is drawn again from the data; what the person was in the middle of is put back.
 
-  // Needs you: one group for each kind of work. A command every request in it shares is shown once, at the top.
-  var groups = {};
-  needy.forEach(function (row) { (groups[row.action.why] = groups[row.action.why] || []).push(row); });
-  function shared(group) {
-    return group[0].action.commands.filter(function (item) {
-      return group.every(function (row) { return row.action.commands.some(function (other) { return other.command === item.command; }); }) && item.command.indexOf(group[0].ref) < 0;
+  function draw() {
+    if (!data) return;
+    var here = document.activeElement, id = here && here.getAttribute('data-id'), from = null, to = null, kept = {};
+    try { from = here.selectionStart; to = here.selectionEnd; } catch (problem) { /* a kind of field without a cursor to ask for */ }
+    document.querySelectorAll('textarea[data-id], .history[data-id]').forEach(function (node) {
+      kept[node.getAttribute('data-id')] = { top: node.scrollTop, height: node.style.height };
+    });
+    $('main').hidden = false;
+    drawTop(); drawNeeds(); drawStages(); drawTable(); drawSaid();
+    if (asking && !document.querySelector('.ask')) asking = null;  // what it asked about is no longer there
+    Object.keys(kept).forEach(function (name) {
+      var node = document.querySelector('[data-id="' + CSS.escape(name) + '"]');
+      if (node) { node.style.height = kept[name].height; node.scrollTop = kept[name].top; }
+    });
+    if (!id || here.isConnected) return;
+    var again = document.querySelector('[data-id="' + CSS.escape(id) + '"]');
+    if (!again) return;
+    again.focus({ preventScroll: true });
+    if (from !== null && from !== undefined) try { again.setSelectionRange(from, to); } catch (problem) { /* as above */ }
+  }
+
+  function built() {
+    $('built').textContent = 'Up to date as of ' + new Date(data.built * 1000).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' }) + '.';
+  }
+
+  function drawTop() {
+    var count = rows.filter(function (row) { return row.action; }).length;
+    $('headline').replaceChildren(count ? star() : '', el('span', {}, count ? many(count, 'request needs you', 'requests need you') : 'Nothing needs you right now'));
+    built();
+    $('totals').replaceChildren();
+    [['Requests made', 'made'], ['Not sent yet', 'unsent'], ['Waiting on them', 'waiting'], ['Overdue', 'overdue'], ['Done', 'done'], ['Refused or dead', 'refused']].forEach(function (total) {
+      var number = data.totals[total[1]];
+      $('totals').append(el('div', { className: total[1] === 'overdue' && number ? 'late' : '' }, el('dt', {}, total[0]), el('dd', { className: 'figure' }, String(number))));
+    });
+    $('more').replaceChildren();
+    data.next.forEach(function (next) {
+      var letters = next.do === 'letters';
+      if (next.count) $('more').append(el('span', {}, many(next.count, 'broker', 'brokers') + ' ' + next.text,
+        control('more', { label: next.label, do: next.do, params: {}, count: true, ask: letters ? 'How many letters?' : 'How many forms?', yes: letters ? 'Write them' : 'Get them' })));
     });
   }
-  function weight(why) {  // late ones first, then work waiting to go out, then what no command helps with
-    var commands = groups[why][0].action.commands;
-    return !commands.length ? 2 : shared(groups[why]).length === commands.length ? 0 : 1;
-  }
-  Object.keys(groups).sort(function (a, b) { return weight(a) - weight(b) || a.localeCompare(b); }).forEach(function (why) {
-    var group = groups[why].sort(function (a, b) { return a.company.localeCompare(b.company); }), same = shared(group), list = el('ul');
-    group.forEach(function (row) {
-      var jump = el('button', { type: 'button', className: 'jump' }, row.company), own = el('div', { className: 'buttons' });
-      jump.addEventListener('click', function () { show(row.ref); });
-      row.action.commands.forEach(function (item) {
-        if (!same.some(function (other) { return other.command === item.command; })) own.append(copyButton(item.label, item.command, row.company));
+
+  // Needs you: one group for each kind of work. A button that does the same for all of them is shown once, at the top.
+  function drawNeeds() {
+    var groups = {};
+    rows.forEach(function (row) { if (row.action) (groups[row.action.why] = groups[row.action.why] || []).push(row); });
+    function shared(button) { return button.do === 'open' || button.do === 'chase'; }
+    function weight(why) {  // late ones first, then work waiting to go out, then what no button helps with
+      var buttons = groups[why][0].action.buttons;
+      return !buttons.length ? 2 : buttons.every(shared) ? 0 : 1;
+    }
+    $('groups').replaceChildren();
+    Object.keys(groups).sort(function (a, b) { return weight(a) - weight(b) || a.localeCompare(b); }).forEach(function (why) {
+      var group = groups[why].sort(function (a, b) { return a.company.localeCompare(b.company); }), list = el('ul'), top = el('div', { className: 'buttons' });
+      group[0].action.buttons.filter(shared).forEach(function (button) { top.append(control('group ' + why, button)); });
+      var marks = group.map(function (row) { return row.action.buttons.filter(function (button) { return button.do === 'sent'; }); });
+      if (group.length > 1 && marks.every(function (mark) { return mark.length === 1; })) {
+        top.append(control('', {
+          id: 'all ' + why, label: 'Mark all as sent', do: 'sent', params: { items: marks.map(function (mark) { return mark[0].params.items[0]; }) },
+          ask: 'All ' + group.length + ' sent? ' + group.map(function (row) { return row.company; }).join(', ') + '. This cannot be undone.', yes: 'Yes, all ' + group.length
+        }));
+      }
+      group.forEach(function (row) {
+        var jump = el('button', { type: 'button', className: 'jump', 'data-id': 'jump ' + row.ref }, row.company), own = el('div', { className: 'buttons' });
+        jump.addEventListener('click', function () { show(row.ref); });
+        row.action.buttons.forEach(function (button) { if (!shared(button)) own.append(control('needs', dressed(button, row))); });
+        list.append(el('li', {}, el('span', {}, jump, row.overdue ? el('span', { className: 'late-text beside' }, late(row)) : null), own));
       });
-      list.append(el('li', {}, el('span', {}, jump, row.overdue ? el('span', { className: 'late-text beside' }, late(row)) : null), own));
+      $('groups').append(el('div', { className: 'group' }, el('div', { className: 'group-head' }, el('h3', {}, capital(why) + ' (' + group.length + ')'), top), list));
     });
-    var buttons = el('div', { className: 'buttons' });
-    same.forEach(function (item) { buttons.append(copyButton(item.label, item.command)); });
-    $('groups').append(el('div', { className: 'group' }, el('div', { className: 'group-head' }, el('h3', {}, capital(why) + ' (' + group.length + ')'), buttons), list));
-  });
-  $('needs').hidden = !needy.length;
+    $('needs').hidden = !$('groups').children.length;
+  }
 
   // All requests
   function late(row) { return row.days_left < 0 ? many(-row.days_left, 'day late', 'days late') : 'due today'; }
@@ -288,15 +509,19 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
     head.style.width = column[2];
     button.addEventListener('click', function () {
       sort = { key: column[0], down: sort.key === column[0] && !sort.down };
-      draw();
+      drawTable();
     });
     $('heads').append(head);
   });
 
-  var stages = {};
-  rows.forEach(function (row) { stages[row.stage] = (stages[row.stage] || 0) + 1; });
-  $('stage').append(el('option', { value: '' }, 'All stages'));
-  Object.keys(stages).sort().forEach(function (stage) { $('stage').append(el('option', { value: 'is ' + stage }, capital(stage) + ' (' + stages[stage] + ')')); });
+  function drawStages() {
+    var stages = {}, was = $('stage').value;
+    if (was) stages[was.slice(3)] = 0;  // the stage being looked at stays in the list, even when its last request has moved on
+    rows.forEach(function (row) { stages[row.stage] = (stages[row.stage] || 0) + 1; });
+    $('stage').replaceChildren(el('option', { value: '' }, 'All stages'));
+    Object.keys(stages).sort().forEach(function (stage) { $('stage').append(el('option', { value: 'is ' + stage }, capital(stage) + ' (' + stages[stage] + ')')); });
+    $('stage').value = was;
+  }
 
   function chosen() {
     var want = $('find').value.trim().toLowerCase(), stage = $('stage').value;
@@ -313,29 +538,47 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
   }
 
   function detail(row) {
-    var facts = el('p', { className: 'detail-facts quiet' }, el('span', {}, 'Your reference ' + row.ref));
-    facts.append(el('span', {}, row.their_ref ? 'Their number ' + row.their_ref : 'No number from them yet'));
-    if (row.action) facts.append(el('span', {}, 'Next: ' + row.action.why));
-    var history = el('ul', { className: 'history' }), notes = el('ul', { className: 'history' });
-    row.log.slice().reverse().forEach(function (line) { history.append(el('li', {}, line)); });
-    row.notes.forEach(function (note) { notes.append(el('li', {}, el('span', { className: 'quiet' }, String(note.at || '') + '  '), String(note.text || ''))); });
-    var box = el('textarea', { value: drafts[row.ref] || '' });
-    box.addEventListener('input', function () { drafts[row.ref] = box.value; });
-    var button = el('button', { type: 'button', className: 'copy' }, 'Copy note command');
-    button.addEventListener('click', function () {
-      if (!box.value.trim()) { say('Write a note first.'); box.focus(); return; }
-      copy(noteCommand(row.ref, box.value.trim()), button);
+    var facts = el('p', { className: 'detail-facts quiet' }, el('span', {}, 'Your reference ' + row.ref)), next = null;
+    if (row.action) {
+      next = el('div', { className: 'detail-next' }, el('span', {}, 'Next: ' + row.action.why));
+      controls('row', row).forEach(function (node) { next.append(node); });
+    }
+    var history = el('ul', { className: 'history', 'data-id': 'history ' + row.ref }), notes = el('ul', { className: 'history', 'data-id': 'notes ' + row.ref });
+    row.log.slice().reverse().forEach(function (line) { history.append(el('li', { className: 'words' }, line)); });
+    row.notes.forEach(function (note) {
+      notes.append(el('li', {}, el('span', { className: 'quiet' }, String(note.at || '') + '  '), el('span', { className: 'words' }, String(note.text || '')), ' ',
+        control('note ' + row.ref, { label: 'Delete', do: 'note_delete', params: { ref: row.ref, at: note.at, text: note.text }, who: 'note for ' + row.company, ask: 'Delete this note?', yes: 'Delete it' }, 'small')));
     });
-    return el('tr', { className: 'detail', id: 'detail-' + row.ref }, el('td', { colSpan: columns.length }, el('div', { className: 'detail-grid' }, facts,
-      el('div', {}, el('h3', {}, 'History'), row.log.length ? history : el('p', { className: 'quiet' }, 'Nothing recorded yet.')),
-      el('div', {}, el('h3', {}, 'Your notes'), row.notes.length ? notes : null,
-        el('label', {}, el('span', { className: 'quiet' }, 'Add a note. It appears here after you run the copied command.'), box), button))));
+
+    // A button that sends what is in a field reads it when it is pressed.
+    function sends(box, label, name, more) {
+      var id = box.getAttribute('data-id');
+      return control('row', Object.assign({ id: 'save ' + id, label: label, who: row.company, clears: id, fill: function () {
+        var params = { ref: row.ref };
+        params[name] = box.value;
+        return Object.assign({}, this, { params: params });
+      } }, more));
+    }
+    var noteBox = field('note ' + row.ref, 'textarea', {}), left = el('div'), right = el('div');
+    left.append(el('div', { className: 'detail-part' }, el('h3', {}, 'History'), row.log.length ? history : el('p', { className: 'quiet' }, 'Nothing recorded yet.')));
+    right.append(el('div', { className: 'detail-part' }, el('h3', {}, 'Your notes'), row.notes.length ? notes : null,
+      el('label', {}, el('span', { className: 'quiet' }, 'Add a note'), noteBox), sends(noteBox, 'Save note', 'text', { do: 'note_add' })));
+    if (row.went_out) {
+      var replyBox = field('reply ' + row.ref, 'textarea', {}), numberBox = field('number ' + row.ref, 'input', { type: 'text', maxLength: 60, 'aria-label': 'Their number' }, row.their_ref);
+      var save = sends(numberBox, 'Save number', 'number', { do: 'number' });
+      numberBox.addEventListener('keydown', function (event) { if (event.key === 'Enter') save.click(); });
+      left.append(el('div', { className: 'detail-part' }, el('h3', {}, 'They replied'),
+        el('label', {}, el('span', { className: 'quiet' }, 'Paste what they wrote'), replyBox), sends(replyBox, 'Read this reply', 'text', { do: 'reply', ref: row.ref })));
+      right.append(el('div', { className: 'detail-part' }, el('h3', {}, 'Their number'),
+        el('p', { className: 'quiet' }, 'Their own case number for this request, if they gave one.'), el('div', { className: 'one-line' }, numberBox, save)));
+    }
+    return el('tr', { className: 'detail', id: 'detail-' + row.ref }, el('td', { colSpan: columns.length }, el('div', { className: 'detail-grid' }, facts, next, left, right)));
   }
 
   function line(row) {
     var isOpen = !!openRows[row.ref], slot = el('span', { className: 'slot' });
     if (row.action) { slot.append(star()); slot.title = 'Needs you'; }
-    var name = el('button', { type: 'button', className: 'name', 'aria-expanded': String(isOpen) }, slot, el('span', {}, row.company));
+    var name = el('button', { type: 'button', className: 'name', 'data-id': 'name ' + row.ref, 'aria-expanded': String(isOpen) }, slot, el('span', {}, row.company));
     var deadline = el('td', { className: 'col-deadline' });
     if (row.days_left !== null) deadline.append(date(row.due_at), el('span', { className: 'when' + (row.overdue ? ' late-text' : '') }, left(row)));
     var node = el('tr', { className: 'row' + (isOpen ? ' open' : ''), id: 'row-' + row.ref },
@@ -349,13 +592,12 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
       if (String(getSelection())) return;  // they were selecting text to copy, not opening the row
       if (openRows[row.ref]) delete openRows[row.ref]; else openRows[row.ref] = true;
       draw();
-      var again = document.getElementById('row-' + row.ref);
-      if (again) again.querySelector('.name').focus({ preventScroll: true });
+      document.getElementById('row-' + row.ref).querySelector('.name').focus({ preventScroll: true });
     });
     return node;
   }
 
-  function draw() {
+  function drawTable() {
     var list = chosen(), body = document.createDocumentFragment();
     list.forEach(function (row) {
       body.append(line(row));
@@ -370,7 +612,7 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
     $('filters').hidden = $('table').hidden = !rows.length;
     $('filters').style.display = rows.length ? '' : 'none';
     $('empty').hidden = !!list.length;
-    $('empty').textContent = rows.length ? 'No request matches. Clear the search or pick another stage.' : 'No requests yet. Write the first letters with the tool, then build this page again.';
+    $('empty').textContent = rows.length ? 'No request matches. Clear the search or pick another stage.' : 'No requests yet. Write the first letters with the button above.';
   }
 
   function show(ref) {
@@ -384,8 +626,13 @@ td { padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-a
 
   $('find').addEventListener('input', draw);
   $('stage').addEventListener('change', draw);
+  $('said-close').addEventListener('click', closeSaid);
+  addEventListener('focus', look);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) look(); });
+  addEventListener('pageshow', function (event) { if (event.persisted) location.reload(); });
   document.head.append(el('link', { rel: 'icon', type: 'image/png', href: $('logo').src }));
-  draw();
+  load();
+  watch();
 })();
 </script>
 </body>

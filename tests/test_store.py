@@ -6,7 +6,6 @@ from pathlib import Path
 from unittest import mock
 
 from fdbc import store
-from fdbc.commands import Commands
 from fdbc.rows import build_rows
 from fdbc.source import Problem
 
@@ -49,7 +48,7 @@ class NoteTests(StoreCase):
         self.add('first')
         self.add('same minute')
         self.add('next day', datetime(2026, 12, 15, 8, 0))
-        rows = build_rows(self.state, store.load_notes(self.home), Commands('t', 's', self.top), support.NOW)
+        rows = build_rows(self.state, store.load_notes(self.home), support.NOW)
         notes = next(row['notes'] for row in rows if row['ref'] == REF)
         self.assertEqual([note['text'] for note in notes], ['next day', 'same minute', 'first'])
 

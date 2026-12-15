@@ -1,18 +1,20 @@
 import unittest
-from pathlib import Path
 
-from fdbc.commands import Commands
+from fdbc.actions import NAMES, waiting_to_go
 from fdbc.rows import build_rows, totals
 
 from . import support
 
 DAY = 86400
-CMDS = Commands('tool.py', 'console.py', Path('home'))
-SEND, FORMS, CHASE = CMDS.open_page('send.html'), CMDS.open_page('forms.html'), CMDS.tool('chase')
+SEND, FORMS, CHASE = ('open', {'page': 'send'}), ('open', {'page': 'forms'}), ('chase', {})
 
 
 def ref(number):
     return 'req-%08x' % number
+
+
+def sent(number, label=''):
+    return 'sent', {'items': [ref(number) + label]}
 
 
 class RowCase(unittest.TestCase):
@@ -20,14 +22,14 @@ class RowCase(unittest.TestCase):
         self.state = support.fixture()
 
     def rows(self, notes=None):
-        return {row['ref']: row for row in build_rows(self.state, notes or {}, CMDS, support.NOW)}
+        return {row['ref']: row for row in build_rows(self.state, notes or {}, support.NOW)}
 
     def row(self, number):
         return self.rows()[ref(number)]
 
     def action(self, number):
         action = self.row(number)['action']
-        return action and (action['why'], [item['command'] for item in action['commands']])
+        return action and (action['why'], [(button['do'], button['params']) for button in action['buttons']])
 
 
 class StageTests(RowCase):
@@ -52,22 +54,22 @@ class StageTests(RowCase):
 
 class ActionTests(RowCase):
     def test_letter_written(self):
-        self.assertEqual(self.action(1), ('letter written, not sent', [SEND, CMDS.tool('sent', ref(1))]))
+        self.assertEqual(self.action(1), ('letter written, not sent', [SEND, sent(1)]))
 
     def test_forms(self):
         for number in (2, 11):
             with self.subTest(number=number):
                 self.assertEqual(self.action(number), ('their form needs filling in', [
-                    CMDS.tool('checkform', ref(number)), FORMS, CMDS.tool('sent', ref(number)), CMDS.tool('noid', ref(number))]))
+                    ('checkform', {'ref': ref(number)}), FORMS, sent(number), ('noid', {'ref': ref(number)})]))
 
     def test_mail_written_not_sent(self):
         for number, what in ((7, 'reminder'), (10, 'answer'), (16, 'final notice')):
             with self.subTest(what=what):
-                self.assertEqual(self.action(number), (what + ' written, not sent', [SEND, CMDS.tool('sent', ref(number))]))
+                self.assertEqual(self.action(number), (what + ' written, not sent', [SEND, sent(number)]))
 
     def test_several_mails_are_named_one_by_one(self):
         self.assertEqual(self.action(20), ('answer and reminder written, not sent', [
-            SEND, CMDS.tool('sent', ref(20) + ':answer-wants_id'), CMDS.tool('sent', ref(20) + ':reminder')]))
+            SEND, sent(20, ':answer-wants_id'), sent(20, ':reminder')]))
 
     def test_overdue_gets_a_reminder(self):
         self.assertEqual(self.action(4), ('overdue: write a reminder', [CHASE]))
@@ -78,7 +80,7 @@ class ActionTests(RowCase):
     def test_form_demands_id(self):
         self.assertEqual(self.action(12), ('their only form demands ID: complain', [CHASE]))
 
-    def test_dead_address_has_nothing_to_copy(self):
+    def test_dead_address_has_no_button(self):
         self.assertEqual(self.action(13), ('their address is dead: look on their site for a new one', []))
 
     def test_final_notice_ignored(self):
@@ -100,10 +102,19 @@ class ActionTests(RowCase):
             with self.subTest(number=number):
                 self.assertIsNone(self.action(number))
 
-    def test_every_command_has_a_label(self):
-        for row in self.rows().values():
-            for item in (row['action'] or {'commands': []})['commands']:
-                self.assertTrue(item['label'])
+    def buttons(self):
+        return [button for row in self.rows().values() for button in (row['action'] or {'buttons': []})['buttons']]
+
+    def test_every_button_has_a_label_and_an_action_that_exists(self):
+        for button in self.buttons():
+            with self.subTest(button=button):
+                self.assertTrue(button['label'])
+                self.assertIn(button['do'], NAMES)
+
+    def test_every_sent_button_is_one_the_program_accepts(self):
+        offered = {item for button in self.buttons() if button['do'] == 'sent' for item in button['params']['items']}
+        self.assertEqual(len(offered), 8)
+        self.assertLessEqual(offered, waiting_to_go(self.state))
 
 
 class FieldTests(RowCase):
@@ -117,6 +128,11 @@ class FieldTests(RowCase):
         for number in (1, 17, 22):
             with self.subTest(number=number):
                 self.assertIsNone(self.row(number)['days_left'])
+
+    def test_only_requests_that_went_out_can_have_a_reply(self):
+        for number, went_out in ((1, False), (2, False), (12, False), (3, True), (11, True), (14, True), (17, True), (22, True)):
+            with self.subTest(number=number):
+                self.assertEqual(self.row(number)['went_out'], went_out)
 
     def test_due_later_today_is_not_overdue(self):
         self.state['requests'][ref(3)]['due_at'] = support.NOW + 60

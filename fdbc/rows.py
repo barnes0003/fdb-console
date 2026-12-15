@@ -1,7 +1,7 @@
 """Each request as one plain row: where it stands, when it is due, and what it needs next.
 
-The tool's stage names, its 14-day wait after a reminder and its command names are copied here, because fdb-console
-does not use the tool's code. If the tool changes one of them, this is the file to update."""
+The tool's stage names and its 14-day wait after a reminder are copied here, because fdb-console does not use the
+tool's code. If the tool changes one of them, this is the file to update. What the buttons do is in actions.py."""
 
 import math
 from datetime import datetime
@@ -77,27 +77,32 @@ def mail_name(label):
     return 'answer' if label.startswith('answer-') else label.replace('-', ' ').replace('_', ' ')
 
 
-def next_action(ref, request, labels, skipped, cmds, now):
+def button(label, do, **params):
+    """A button on the page: its words, and the action it asks for."""
+    return {'label': label, 'do': do, 'params': params}
+
+
+def next_action(ref, request, labels, skipped, now):
     """What this request needs from the person, or None. The first rule that fits wins."""
     key = as_text(request.get('state'))
 
-    def act(why, *commands):
-        return {'why': why, 'commands': [{'label': label, 'command': command} for label, command in commands]}
+    def act(why, *buttons):
+        return {'why': why, 'buttons': list(buttons)}
 
     def chase(why, label):  # the tool's "chase" passes over brokers the person skips
-        return None if skipped else act(why, (label, cmds.tool('chase')))
+        return None if skipped else act(why, button(label, 'chase'))
 
-    send_page = ('Open send page', cmds.open_page('send.html'))
-    sent = ('Mark as sent', cmds.tool('sent', ref))
+    send_page = button('Open send page', 'open', page='send')
+    sent = button('Mark as sent', 'sent', items=[ref])
 
     if labels:
         names = ' and '.join(dict.fromkeys(mail_name(label) for label in labels))
         # With several waiting, the tool wants to know which one went.
-        marks = [sent] if len(labels) == 1 else [('Mark ' + mail_name(label) + ' as sent', cmds.tool('sent', ref + ':' + label)) for label in labels]
+        marks = [sent] if len(labels) == 1 else [button('Mark ' + mail_name(label) + ' as sent', 'sent', items=[ref + ':' + label]) for label in labels]
         return act(names + ' written, not sent', send_page, *marks)
     if key == 'form' or key == 'draft' and request.get('via') == 'form':
-        return act('their form needs filling in', ('Check the form', cmds.tool('checkform', ref)), ('Open forms page', cmds.open_page('forms.html')),
-                   sent, ('It demands ID', cmds.tool('noid', ref)))
+        return act('their form needs filling in', button('Check the form', 'checkform', ref=ref), button('Open forms page', 'open', page='forms'),
+                   sent, button('It demands ID', 'noid', ref=ref))
     if key == 'draft':
         return act('letter written, not sent', send_page, sent)
     if key == 'id_wall':
@@ -122,7 +127,7 @@ def newest_first(notes):
     return sorted(reversed(kept), key=lambda note: as_text(note.get('at')), reverse=True)
 
 
-def build_rows(state, notes, cmds, now):
+def build_rows(state, notes, now):
     """One row for every request. Only what is named here reaches the page: never a letter or the person's details."""
     brokers, mail = as_dict(state.get('brokers')), waiting_mail(state)
     skip = {as_text(key) for key in as_list(state.get('skip'))}
@@ -141,10 +146,11 @@ def build_rows(state, notes, cmds, now):
             'due_at': due,
             'days_left': days_between(now, due) if waiting and due else None,
             'overdue': bool(waiting and due and due < now),
+            'went_out': bool(as_time(request.get('sent_at'))) or waiting,  # so they can have replied
             'their_ref': as_text(request.get('their_ref')),
             'log': [as_text(line) for line in as_list(request.get('log'))],
             'notes': newest_first(notes.get(ref)),
-            'action': next_action(ref, request, labels, broker in skip, cmds, now),
+            'action': next_action(ref, request, labels, broker in skip, now),
         })
     return rows
 

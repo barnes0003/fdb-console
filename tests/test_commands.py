@@ -1,7 +1,7 @@
 import unittest
 from pathlib import Path
 
-from fdbc.commands import Commands, ps_quote
+from fdbc.commands import Commands, ps_quote, with_commands
 
 
 class QuoteTests(unittest.TestCase):
@@ -32,6 +32,14 @@ class CommandTests(unittest.TestCase):
 
     def test_note_prefix(self):
         self.assertEqual(self.cmds.note_prefix, "python 'C:\\my apps\\fdb_console.py' note")
+
+    def test_buttons_become_commands(self):
+        asked = [('open', {'page': 'send'}, self.cmds.open_page('send.html')), ('chase', {}, self.cmds.tool('chase')),
+                 ('sent', {'items': ['req-1:reminder']}, self.cmds.tool('sent', 'req-1:reminder')), ('noid', {'ref': 'req-1'}, self.cmds.tool('noid', 'req-1'))]
+        rows = [{'ref': 'req-1', 'action': {'why': 'x', 'buttons': [{'label': 'Go', 'do': do, 'params': params} for do, params, _ in asked]}}, {'ref': 'req-2', 'action': None}]
+        made = with_commands(rows, self.cmds)
+        self.assertEqual(made[0]['action'], {'why': 'x', 'commands': [{'label': 'Go', 'command': command} for _, _, command in asked]})
+        self.assertIsNone(made[1]['action'])
 
 
 if __name__ == '__main__':
